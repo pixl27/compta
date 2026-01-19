@@ -1,0 +1,214 @@
+/* Design System ComptaSquare (Exact WPF Mirror) */
+:root {
+    --background: #F8FAFC;
+    --surface: #FFFFFF;
+    --primary-blue: #3B82F6;
+    --primary-deep: #1E3A8A;
+    --topbar-bg: #1E293B;
+    --topbar-accent: #334155;
+    --text-primary: #0F172A;
+    --text-secondary: #64748B;
+    --text-muted: #94A3B8;
+    --border: #E2E8F0;
+    --highlight: #DBEAFE;
+    --highlight-border: #93C5FD;
+    --success: #22C55E;
+    --danger: #EF4444;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: var(--background);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Layout Structure */
+.top-bar {
+    background-color: var(--topbar-bg);
+    padding: 8px 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+.code-identifier {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.code-box {
+    background-color: var(--topbar-accent);
+    color: var(--primary-blue);
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.breadcrumb-text {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.breadcrumb-sep {
+    color: #475569;
+    font-size: 12px;
+    margin: 0 5px;
+}
+
+.session-info {
+    display: flex;
+    gap: 15px;
+    font-size: 10px;
+    color: var(--text-secondary);
+}
+
+.header-main {
+    background-color: var(--surface);
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.title-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.back-btn {
+    font-size: 18px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 5px;
+    line-height: 1;
+}
+
+.title-text h1 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.title-text p {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+/* Common Controls */
+.btn-square {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.btn-square:hover {
+    background: #F1F5F9;
+    color: var(--text-primary);
+}
+
+.btn-primary-square {
+    background: var(--primary-blue);
+    color: white;
+    border: none;
+}
+
+.btn-primary-square:hover {
+    background: #2563EB;
+    color: white;
+}
+
+/* DataGrid Styling */
+.grid-container {
+    background: var(--surface);
+    margin: 20px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+table.square-grid {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+table.square-grid th {
+    background: #F1F5F9;
+    color: var(--primary-deep);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 12px 10px;
+    border-bottom: 2px solid var(--border);
+}
+
+table.square-grid td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+table.square-grid tr:hover {
+    background: #F8FAFC;
+}
+
+input.cell-edit {
+    width: 100%;
+    border: 1px solid transparent;
+    padding: 4px 6px;
+    font-size: 13px;
+    background: transparent;
+}
+
+input.cell-edit:focus {
+    border-color: var(--primary-blue);
+    background: white;
+    outline: none;
+}
+
+.badge-balanced {
+    background: var(--success);
+    color: white;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.badge-unbalanced {
+    background: var(--danger);
+    color: white;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
+}

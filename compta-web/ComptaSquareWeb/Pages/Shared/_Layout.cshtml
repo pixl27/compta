@@ -1,0 +1,32 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ComptaSquare</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <!-- Top Bar - Screen Code Identifier (WPF Style) -->
+    <div class="top-bar">
+        <div class="code-identifier">
+            <div class="code-box">/101/401</div>
+            <span class="breadcrumb-text">COMPTA</span>
+            <span class="breadcrumb-sep">›</span>
+            <span class="breadcrumb-text">WEB</span>
+            <span class="breadcrumb-sep">›</span>
+            <span class="breadcrumb-text" style="color: var(--text-muted)">@ViewData["Title"]?.ToString().ToUpper()</span>
+        </div>
+        
+        <div class="session-info">
+            <span>Fichier: <strong style="color: var(--primary-blue)">COMPTA_WEB_2026.db</strong></span>
+            <span>Session: <strong style="color: var(--success)">USR_WEB</strong></span>
+        </div>
+    </div>
+
+    @RenderBody()
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

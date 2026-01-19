@@ -1,0 +1,172 @@
+@page
+@model JournauxModel
+@{
+    ViewData["Title"] = "Journaux comptables";
+}
+
+<style>
+    .split-view {
+        display: flex;
+        height: calc(100vh - 120px);
+        background: var(--background);
+    }
+
+    .list-side {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+    }
+
+    .form-side {
+        width: 380px;
+        background: var(--surface);
+        border-left: 1px solid var(--border);
+        padding: 25px;
+        box-shadow: -5px 0 15px rgba(0,0,0,0.02);
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+        text-transform: uppercase;
+    }
+
+    .form-group input, .form-group select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--text-primary);
+    }
+
+    .form-group input:focus {
+        outline: none;
+        border-color: var(--primary-blue);
+        box-shadow: 0 0 0 3px var(--highlight);
+    }
+
+    .form-group input[readonly] {
+        background: #F1F5F9;
+        color: var(--text-secondary);
+    }
+
+    .section-title {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--primary-deep);
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+</style>
+
+<div class="header-main">
+    <div class="title-section">
+        <a href="/" class="back-btn">←</a>
+        <div class="title-text">
+            <h1>Journaux comptables</h1>
+            <p>Paramétrage et gestion des journaux de saisie</p>
+        </div>
+    </div>
+    <div class="header-actions">
+        <a href="/Journaux" class="btn-square">➕ NOUVEAU JOURNAL</a>
+    </div>
+</div>
+
+<div class="split-view">
+    <div class="list-side">
+        @if (!string.IsNullOrEmpty(Model.Message))
+        {
+            <div style="padding: 10px 15px; border-radius: 6px; margin-bottom: 20px; font-size: 13px; 
+                        background: @(Model.IsError ? "#FEE2E2" : "#D1FAE5"); 
+                        color: @(Model.IsError ? "#991B1B" : "#065F46");
+                        border: 1px solid @(Model.IsError ? "#FECACA" : "#A7F3D0");">
+                @(Model.IsError ? "⚠️" : "✅") @Model.Message
+            </div>
+        }
+
+        <div class="grid-container" style="margin: 0;">
+            <table class="square-grid">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">CODE</th>
+                        <th>LIBELLÉ</th>
+                        <th style="width: 120px;">TYPE</th>
+                        <th style="width: 150px;">COMPTE BANQUE</th>
+                        <th style="width: 40px;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var j in Model.Journaux)
+                    {
+                        <tr onclick="window.location='?code=@j.Code'" style="cursor: pointer; @(Model.SelectedJournal?.Code == j.Code ? "background: var(--highlight);" : "")">
+                            <td><strong style="color: var(--primary-deep)">@j.Code</strong></td>
+                            <td>@j.Libelle</td>
+                            <td><span style="font-size: 11px; font-weight: 600; color: var(--text-secondary)">@j.Type</span></td>
+                            <td><span style="font-family: Consolas; font-size: 12px; color: var(--primary-blue)">@j.CompteBanque</span></td>
+                            <td style="text-align: center;">
+                                <form method="post" asp-page-handler="Delete" style="display:inline">
+                                    <input type="hidden" name="code" value="@j.Code" />
+                                    <button type="submit" style="background:none; border:none; color: var(--text-muted); cursor: pointer;" onclick="return confirm('Supprimer ce journal ?')">🗑️</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="form-side">
+        <div class="section-title">
+            <span>📋</span>
+            <span>@(string.IsNullOrEmpty(Model.SelectedJournal?.Code) ? "DÉTAILS DU NOUVEAU JOURNAL" : "MODIFIER LE JOURNAL")</span>
+        </div>
+
+        <form method="post">
+            <div class="form-group" style="margin-bottom: 5px;">
+                <label>Code Journal</label>
+                <input type="text" name="Code" value="@Model.SelectedJournal?.Code" required @(Model.SelectedJournal?.Code != null ? "readonly" : "") maxlength="5" style="text-transform: uppercase;" />
+                <p style="font-size: 9px; color: var(--text-muted); margin-top: 4px;">Code unique (ex: BQ, VT, AC)</p>
+            </div>
+
+            <div class="form-group">
+                <label>Intitulé du journal</label>
+                <input type="text" name="Libelle" value="@Model.SelectedJournal?.Libelle" required placeholder="ex: Banque Populaire" />
+            </div>
+
+            <div class="form-group">
+                <label>Type de saisie</label>
+                <select name="Type">
+                    <option value="BQ" selected="@(Model.SelectedJournal?.Type == "BQ")">BANQUE</option>
+                    <option value="CA" selected="@(Model.SelectedJournal?.Type == "CA")">CAISSE</option>
+                    <option value="AC" selected="@(Model.SelectedJournal?.Type == "AC")">ACHATS</option>
+                    <option value="VT" selected="@(Model.SelectedJournal?.Type == "VT")">VENTES</option>
+                    <option value="OD" selected="@(Model.SelectedJournal?.Type == "OD")">OPÉRATIONS DIVERSES</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Contrepartie par défaut</label>
+                <input type="text" name="CompteBanque" value="@Model.SelectedJournal?.CompteBanque" placeholder="ex: 512000" />
+                <p style="font-size: 9px; color: var(--text-muted); margin-top: 4px;">Utilisé pour les auto-balancements</p>
+            </div>
+
+            <button type="submit" asp-page-handler="Save" class="btn-square btn-primary-square" style="width: 100%; justify-content: center; padding: 12px; margin-top: 10px;">💾 ENREGISTRER LES MODIFICATIONS</button>
+            
+            @if (!string.IsNullOrEmpty(Model.SelectedJournal?.Code))
+            {
+                <a href="/Journaux" class="btn-square" style="width: 100%; justify-content: center; padding: 12px; margin-top: 10px;">➕ CRÉER UN AUTRE JOURNAL</a>
+            }
+        </form>
+    </div>
+</div>

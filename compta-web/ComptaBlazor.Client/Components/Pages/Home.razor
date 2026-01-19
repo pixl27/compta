@@ -1,0 +1,144 @@
+﻿@page "/"
+@layout ComptaBlazor.Client.Components.Layout.LauncherLayout
+@using ComptaBlazor.Shared
+@inject IDatabaseService Db
+@inject NavigationManager Nav
+
+<style>
+    .launcher-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 80vh;
+        padding-top: 40px;
+    }
+
+    .brand-title { display: flex; align-items: center; gap: 0; margin-bottom: 20px; }
+    .brand-text { font-family: 'Segoe UI Black', 'Segoe UI', sans-serif; font-size: 48px; font-weight: 900; line-height: 1; }
+    .brand-text.blue-dark { color: #1E3A8A; }
+    .brand-text.blue-light { color: #3B82F6; }
+
+    .badge-portal {
+        background-color: #F97316;
+        color: white;
+        font-size: 11px;
+        font-weight: bold;
+        padding: 6px 20px;
+        border-radius: 15px;
+        margin-bottom: 50px;
+        box-shadow: 0 4px 6px rgba(249, 115, 22, 0.2);
+    }
+
+    .cards-grid { display: grid; grid-template-columns: repeat(2, 360px); gap: 24px; margin-bottom: 40px; }
+
+    .card-3d {
+        background: white;
+        border-radius: 24px;
+        padding: 30px;
+        border: 1px solid #E2E8F0;
+        border-bottom: 12px solid #E2E8F0;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        text-decoration: none;
+        display: block;
+    }
+    .card-3d:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 20px 40px rgba(100, 116, 139, 0.2); }
+    .card-3d.primary:hover { border-color: #2563EB; box-shadow: 0 25px 50px rgba(37, 99, 235, 0.3); }
+
+    .icon-box { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 16px; }
+    .card-title { font-size: 22px; font-weight: 700; color: #0F172A; margin: 0; display: block; }
+    .card-desc { font-size: 13px; color: #64748B; margin-top: 5px; display: block; }
+
+    .footer-actions { display: flex; gap: 20px; align-items: center; margin-top: 20px; }
+    .footer-btn {
+        display: flex; align-items: center; gap: 8px; color: #64748B; font-size: 14px; font-weight: 500;
+        text-decoration: none; padding: 10px 15px; border-radius: 8px; transition: background 0.2s;
+        border: none; background: none; cursor: pointer;
+    }
+    .footer-btn:hover { background: #F1F5F9; color: #0F172A; }
+    .footer-btn.danger:hover { background: #FEE2E2; color: #DC2626; }
+
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+    .modal-box { background: white; border-radius: 12px; padding: 30px; text-align: center; max-width: 400px; }
+    .modal-box h3 { color: #DC2626; margin-bottom: 15px; }
+    .modal-box p { color: #64748B; margin-bottom: 25px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: center; }
+    .modal-actions button { padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .btn-cancel { background: #E2E8F0; border: none; color: #64748B; }
+    .btn-danger { background: #DC2626; border: none; color: white; }
+</style>
+
+<div class="launcher-container">
+    <div class="brand-title">
+        <span class="brand-text blue-dark">Compta</span>
+        <span class="brand-text blue-light">Square</span>
+    </div>
+    <div class="badge-portal">PORTAIL PRINCIPAL</div>
+
+    <div class="cards-grid">
+        <a href="login" class="card-3d primary">
+            <div class="icon-box" style="background: #EFF6FF; color: #3B82F6;">📖</div>
+            <span class="card-title">Comptabilité</span>
+            <span class="card-desc">Gestion financière et fiscale</span>
+        </a>
+        <a href="#" class="card-3d">
+            <div class="icon-box" style="background: #FFF7ED; color: #F97316;">💼</div>
+            <span class="card-title">Gestion Commerciale</span>
+            <span class="card-desc">Ventes, achats et stocks</span>
+        </a>
+        <a href="#" class="card-3d">
+            <div class="icon-box" style="background: #F0FDF4; color: #22C55E;">👥</div>
+            <span class="card-title">Paie</span>
+            <span class="card-desc">Ressources humaines et salaires</span>
+        </a>
+        <a href="journaux" class="card-3d">
+            <div class="icon-box" style="background: #F8FAFC; color: #64748B;">⚙️</div>
+            <span class="card-title">Paramètres</span>
+            <span class="card-desc">Configuration du système</span>
+        </a>
+    </div>
+
+    <div class="footer-actions">
+        <a href="login" class="footer-btn">← Déconnexion</a>
+        <button class="footer-btn danger" @onclick="ShowConfirmReset">🗑️ Réinitialiser Base</button>
+    </div>
+</div>
+
+@if (ShowResetModal)
+{
+    <div class="modal-overlay" @onclick="CloseModal">
+        <div class="modal-box" @onclick:stopPropagation>
+            <h3>⚠️ Réinitialiser la base ?</h3>
+            <p>Cette action supprimera <strong>TOUTES</strong> les données. Irréversible !</p>
+            <div class="modal-actions">
+                <button class="btn-cancel" @onclick="CloseModal">Annuler</button>
+                <button class="btn-danger" @onclick="ResetDatabase">🗑️ Confirmer</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool ShowResetModal = false;
+    private void ShowConfirmReset() => ShowResetModal = true;
+    private void CloseModal() => ShowResetModal = false;
+
+    private async Task ResetDatabase()
+    {
+        try
+        {
+            await Db.ResetDatabase();
+            Nav.NavigateTo("/", forceLoad: true);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Reset error: {ex.Message}");
+        }
+        finally
+        {
+            ShowResetModal = false;
+            StateHasChanged();
+        }
+    }
+}

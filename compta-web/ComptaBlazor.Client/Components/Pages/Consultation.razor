@@ -1,0 +1,111 @@
+@page "/consultation"
+@using ComptaBlazor.Shared
+@using ComptaBlazor.Client.Services
+@inject IDatabaseService Db
+@inject SessionService Session
+
+<style>
+    .filters { background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 15px; align-items: center; }
+    .filters label { font-size: 11px; font-weight: 600; color: #64748B; }
+    .filters select { padding: 8px 12px; border: 1px solid #E2E8F0; border-radius: 6px; }
+
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+    th { background: #F1F5F9; color: #1E3A8A; font-size: 11px; font-weight: 600; text-transform: uppercase; padding: 12px 10px; text-align: left; }
+    td { padding: 10px; border-bottom: 1px solid #E2E8F0; font-size: 13px; }
+    tr:nth-child(even) { background: #F8FAFC; }
+
+    .footer { background: #1E293B; color: #94A3B8; padding: 12px 20px; border-radius: 8px; margin-top: 20px; display: flex; justify-content: space-between; }
+    .badge-ok { background: #22C55E; color: white; padding: 4px 10px; border-radius: 4px; font-weight: bold; }
+</style>
+
+<h2 style="font-size: 18px; font-weight: 700; color: #0F172A; margin-bottom: 20px;">📖 Consultation du Journal</h2>
+
+<div class="filters">
+    <div>
+        <label>Journal</label><br />
+        <select @bind="SelectedJournal" @bind:after="Load">
+            <option value="">TOUS LES JOURNAUX</option>
+            @foreach (var j in Journaux)
+            {
+                <option value="@j.Code">@j.Display</option>
+            }
+        </select>
+    </div>
+    <button style="padding: 8px 16px; background: #3B82F6; color: white; border: none; border-radius: 6px; cursor: pointer;" @onclick="Load">🔄 Actualiser</button>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>JOURNAL</th>
+            <th>DATE</th>
+            <th>COMPTE</th>
+            <th>TIERS</th>
+            <th>LIBELLÉ</th>
+            <th style="text-align: right;">DÉBIT</th>
+            <th style="text-align: right;">CRÉDIT</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var e in Ecritures)
+        {
+            <tr>
+                <td style="color: #94A3B8;">@e.Id</td>
+                <td><strong style="color: #1E3A8A;">@e.JournalCode</strong></td>
+                <td>@(e.Date.HasValue ? e.Date.Value.ToString("dd/MM/yyyy") : "-")</td>
+                <td style="font-family: Consolas;">@e.Compte</td>
+                <td style="color: #64748B;">@e.Tiers</td>
+                <td>@e.Libelle</td>
+                <td style="text-align: right; color: #22C55E; font-weight: 600;">@(e.Debit.HasValue ? e.Debit.Value.ToString("N2") : "-")</td>
+                <td style="text-align: right; color: #EF4444; font-weight: 600;">@(e.Credit.HasValue ? e.Credit.Value.ToString("N2") : "-")</td>
+            </tr>
+        }
+        @if (Ecritures.Count == 0)
+        {
+            <tr><td colspan="8" style="text-align: center; padding: 40px; color: #94A3B8;">Aucune écriture</td></tr>
+        }
+    </tbody>
+</table>
+
+<div class="footer">
+    <span>ÉLÉMENTS: <strong>@Ecritures.Count</strong></span>
+    <span>DÉBIT: <strong style="color: #22C55E;">@TotalDebit.ToString("N2") MGA</strong></span>
+    <span>CRÉDIT: <strong style="color: #EF4444;">@TotalCredit.ToString("N2") MGA</strong></span>
+    <span class="badge-ok">@(IsBalanced ? "✓ BALANCÉ" : "✗ ÉCART")</span>
+</div>
+
+@code {
+    private List<JournalDto> Journaux = new();
+    private List<EcritureDto> Ecritures = new();
+    private string SelectedJournal = "";
+
+    private decimal TotalDebit => Ecritures.Sum(e => e.Debit ?? 0);
+    private decimal TotalCredit => Ecritures.Sum(e => e.Credit ?? 0);
+    private bool IsBalanced => Math.Abs(TotalDebit - TotalCredit) < 0.01m;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Session.LoadSession();
+        Journaux = await Db.GetJournaux(SocieteCode);
+        await Load();
+    }
+
+    private string SocieteCode => Session.CurrentSocieteCode ?? "";
+
+    private async Task Load()
+    {
+        if (string.IsNullOrEmpty(SelectedJournal))
+        {
+            Ecritures = new List<EcritureDto>();
+            // Load all journals content in parallel for performance
+            var tasks = Journaux.Select(j => Db.GetEcritures(SocieteCode, j.Code));
+            var results = await Task.WhenAll(tasks);
+            Ecritures = results.SelectMany(x => x).OrderBy(e => e.Id).ToList();
+        }
+        else
+        {
+            Ecritures = await Db.GetEcritures(SocieteCode, SelectedJournal);
+        }
+    }
+}

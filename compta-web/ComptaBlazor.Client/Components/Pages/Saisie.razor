@@ -1,0 +1,1294 @@
+@page "/saisie"
+@using ComptaBlazor.Shared
+@using ComptaBlazor.Client.Services
+@inject IDatabaseService Db
+@inject IJSRuntime JS
+@inject SessionService Session
+@implements IDisposable
+
+<style>
+    /* Invalid Input Style */
+    input:invalid {
+        border-color: #EF4444;
+        background-color: #FEE2E2;
+        color: #B91C1C;
+    }
+
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .filters { background: #F1F5F9; padding: 12px; border-radius: 8px; display: flex; gap: 15px; align-items: center; margin-bottom: 20px; }
+    .filters label { font-size: 11px; font-weight: 600; color: #64748B; }
+    .filters select { padding: 6px 10px; border: 1px solid #E2E8F0; border-radius: 4px; }
+    
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+    th { background: #F1F5F9; color: #1E3A8A; font-size: 11px; font-weight: 600; text-transform: uppercase; padding: 12px 10px; text-align: left; }
+    td { padding: 4px 6px; border-bottom: 1px solid #E2E8F0; }
+    tr:hover { background: #F8FAFC; }
+    tr.active-row { background: #DBEAFE; }
+    
+    input, select { width: 100%; padding: 6px 8px; border: 1px solid #E2E8F0; border-radius: 4px; font-size: 13px; }
+    input:focus, select:focus { outline: none; border-color: #3B82F6; background: #EFF6FF; }
+    
+    .btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; }
+    .btn-primary { background: #3B82F6; color: white; }
+    .btn-success { background: #22C55E; color: white; }
+
+    /* Scrollable Table Container */
+    .table-container {
+        max-height: calc(100vh - 380px); /* Adjusted for header/filters/footer */
+        overflow-y: auto;
+        overflow-x: hidden;
+        background: white;
+        border-radius: 8px;
+        border: 1px solid #E2E8F0;
+    }
+
+    .table-container table { border-radius: 0; }
+    .table-container thead th { position: sticky; top: 0; z-index: 10; }
+
+    /* Fixed Footer */
+    .footer {
+        background: #1E293B;
+        color: #94A3B8;
+        padding: 12px 20px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: fixed;
+        bottom: 45px;
+        left: 50px;
+        right: 50px;
+        z-index: 100;
+        box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+    }
+    .badge-ok { background: #22C55E; color: white; padding: 4px 10px; border-radius: 4px; font-weight: bold; }
+    .badge-err { background: #EF4444; color: white; padding: 4px 10px; border-radius: 4px; font-weight: bold; }
+    
+    .message { padding: 10px 15px; border-radius: 6px; margin-bottom: 15px; }
+    .msg-success { background: #D1FAE5; color: #065F46; }
+    .msg-error { background: #FEE2E2; color: #991B1B; }
+
+    /* Add bottom padding to prevent content hidden by fixed footer */
+    .page-bottom-spacer { height: 100px; }
+
+    /* Modal Styles */
+    .modal-overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+    .modal-content {
+        background: white;
+        border-radius: 12px;
+        width: 700px;
+        max-height: 80vh;
+        overflow-y: auto;
+        padding: 25px;
+        box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+    }
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    .modal-header h3 { font-size: 16px; font-weight: 700; color: #1E3A8A; }
+    .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #64748B; }
+    .modal-split { display: grid; grid-template-columns: 1fr 250px; gap: 20px; }
+    .modal-table { max-height: 300px; overflow-y: auto; }
+    .modal-table table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .modal-table th { background: #F1F5F9; padding: 8px; text-align: left; font-size: 10px; }
+    .modal-table td { padding: 6px 8px; border-bottom: 1px solid #E2E8F0; cursor: pointer; }
+    .modal-table tr:hover { background: #F8FAFC; }
+    .modal-table tr.selected { background: #DBEAFE; }
+    .modal-form { background: #F8FAFC; padding: 15px; border-radius: 8px; }
+    .modal-form .form-group { margin-bottom: 12px; }
+    .modal-form label { display: block; font-size: 10px; font-weight: 600; color: #64748B; margin-bottom: 4px; }
+    .modal-form input, .modal-form select { width: 100%; padding: 8px; border: 1px solid #E2E8F0; border-radius: 4px; font-size: 12px; }
+    .modal-btn { width: 100%; padding: 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; margin-bottom: 8px; }
+    .modal-btn-primary { background: #3B82F6; color: white; }
+    .modal-btn-secondary { background: #E2E8F0; color: #64748B; }
+</style>
+
+<div class="header">
+    <div>
+        <h2 style="font-size: 18px; font-weight: 700; color: #0F172A; display: flex; align-items: center; gap: 10px;">
+            📝 <EditableText Key="saisie_title" Default="Saisie au kilomètre" />
+        </h2>
+        <p style="color: #64748B; font-size: 12px;">Entrée = colonne suivante | Dernière colonne + Entrée = nouvelle ligne</p>
+    </div>
+    <div>
+        @if (PendingSyncCount > 0 && !IsOffline)
+        {
+            <button class="btn" style="background: #F97316; color: white; margin-right: 8px;" @onclick="SyncOfflineData">♻️ Sync (@PendingSyncCount)</button>
+        }
+        <button class="btn" style="background: #1E3A8A; color: white;" @onclick="OpenPlanComptableModal">📊 Fichier Plan Comptable</button>
+        <button class="btn" style="background: #1E3A8A; color: white;" @onclick="OpenTiersModal">👥 Fichier des Tiers</button>
+        <button class="btn" style="background: #1E3A8A; color: white;" @onclick="OpenJournalModal">📒 Fichier des Journaux</button>
+        <button class="btn btn-success" @onclick="Save" style="margin-left: 8px;" disabled="@(!CanSave)">💾 @(IsOffline ? "File d'attente" : "Enregistrer")</button>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div class="message @(IsError ? "msg-error" : "msg-success")">@Message</div>
+}
+
+<div class="filters">
+    <div>
+        <label>Brouillard</label><br />
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <select @bind="SelectedHeaderId" @bind:after="OnBrouillardChanged" style="min-width: 200px; color: #1E3A8A; font-weight: bold;">
+                <option value="0">-- Nouveau brouillard --</option>
+                @foreach (var h in BrouillardHeaders)
+                {
+                    <option value="@h.Id">@h.Display</option>
+                }
+            </select>
+            @if (SelectedHeaderId > 0)
+            {
+                 <input type="text" readonly value="@(CurrentBrouillardHeader?.CreatedBy ?? "")" 
+                        style="width: 120px; background: #E2E8F0; color: #475569; font-weight: 600; cursor: not-allowed; text-align: center;" 
+                        title="Créé par" />
+                <button class="btn" style="background: #EF4444; color: white; padding: 4px 8px;" @onclick="DeleteCurrentBrouillard" title="Supprimer ce brouillard">🗑️</button>
+            }
+        </div>
+    </div>
+    <div style="margin-left: 20px;">
+        <label>Journal</label><br />
+        <div style="display: flex; align-items: center; gap: 4px;">
+            <select @bind="SelectedJournal" @bind:after="OnJournalChanged">
+                @foreach (var j in Journaux)
+                {
+                    <option value="@j.Code">@j.Display</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div style="margin-left: 20px;">
+        <label>Période</label><br />
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <select @bind="SelectedMonth" style="width: 130px;">
+                <option value="1">Janvier</option>
+                <option value="2">Février</option>
+                <option value="3">Mars</option>
+                <option value="4">Avril</option>
+                <option value="5">Mai</option>
+                <option value="6">Juin</option>
+                <option value="7">Juillet</option>
+                <option value="8">Août</option>
+                <option value="9">Septembre</option>
+                <option value="10">Octobre</option>
+                <option value="11">Novembre</option>
+                <option value="12">Décembre</option>
+            </select>
+            <select @bind="SelectedYear" style="width: 80px;">
+                @for (int y = DateTime.Now.Year - 2; y <= DateTime.Now.Year + 1; y++)
+                {
+                    <option value="@y">@y</option>
+                }
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="table-container">
+<table>
+    <thead>
+        <tr>
+            <th style="width: 40px;">N°</th>
+            <th style="width: 70px;">JOUR</th>
+            <th style="width: 100px;">COMPTE</th>
+            <th style="width: 100px;">TIERS</th>
+            <th>LIBELLÉ</th>
+            <th style="width: 110px;">N° PIÈCE</th>
+            <th style="width: 100px;">DATE PIÈCE</th>
+            <th style="width: 100px;">CONTREPARTIE</th>
+            <th style="width: 100px;">DÉBIT</th>
+            <th style="width: 100px;">CRÉDIT</th>
+            <th style="width: 30px;" title="Pièce jointe">📎</th>
+            <th style="width: 40px;"></th>
+        </tr>
+    </thead>
+    <tbody>
+        @{ var daysInMonth = DateTime.DaysInMonth(SelectedYear, SelectedMonth); }
+        @for (int i = 0; i < Ecritures.Count; i++)
+        {
+            var idx = i;
+            var e = Ecritures[i];
+            <tr class="@(CurrentRow == idx ? "active-row" : "")">
+                <td style="color: #94A3B8; font-size: 11px; text-align: center;">@(idx + 1)</td>
+                <td><input type="number" min="1" max="@daysInMonth" id="cell-@idx-0" value="@GetDay(e)" @onchange="(ev) => SetDay(e, ev)" @onfocus="() => CurrentRow = idx" style="width: 100%; text-align: center; font-weight: bold;" /></td>
+                <td>
+                    <input type="text" list="comptes-list" id="cell-@idx-1" @bind="e.Compte" @bind:after="SaveToBrouillard" @onfocus="() => CurrentRow = idx" placeholder="Compte..." />
+                </td>
+                <td>
+                    <input type="text" list="tiers-list" id="cell-@idx-2" @bind="e.Tiers" @bind:after="SaveToBrouillard" @onfocus="() => CurrentRow = idx" placeholder="Tiers..." />
+                </td>
+                <td><input type="text" id="cell-@idx-3" @bind="e.Libelle" @bind:after="SaveToBrouillard" @onfocus="() => CurrentRow = idx" /></td>
+                <td><input type="text" id="cell-@idx-4" @bind="e.NumPiece" @bind:after="SaveToBrouillard" @onfocus="() => CurrentRow = idx" style="width: 100%;" autocomplete="off" /></td>
+                <td><input type="date" id="cell-@idx-5" @bind="e.DatePiece" @bind:after="SaveToBrouillard" @onfocus="() => CurrentRow = idx" style="width: 100%;" /></td>
+                <td><input type="text" id="cell-@idx-6" @onfocus="() => CurrentRow = idx" style="width: 100%;" placeholder="" readonly /></td>
+                <td><input type="number" step="0.01" id="cell-@idx-7" @bind="e.Debit" @bind:after="() => OnDebitChanged(e)" style="text-align: right; color: #22C55E; font-weight: bold;" @onfocus="() => CurrentRow = idx" /></td>
+                <td><input type="number" step="0.01" id="cell-@idx-8" @bind="e.Credit" @bind:after="() => OnCreditChanged(e)" style="text-align: right; color: #EF4444; font-weight: bold;" @onfocus="() => CurrentRow = idx" /></td>
+                <td style="text-align: center;">
+                    <span style="color: #CBD5E1; cursor: pointer;" title="Pièce jointe (bientôt)">📎</span>
+                </td>
+                <td style="text-align: center;">
+                    @if (e.Id > 0 || Ecritures.Count > 1)
+                    {
+                        <button style="background: none; border: none; color: #94A3B8; cursor: pointer;" @onclick="() => Delete(e)">🗑️</button>
+                    }
+                </td>
+            </tr>
+        }
+        @* Auto-counterpart row for bank journals *@
+        @if (IsBankJournal && !IsBalanced && Ecritures.Any(e => !string.IsNullOrEmpty(e.Compte)))
+        {
+            <tr style="background: #F1F5F9; opacity: 0.7;">
+                <td style="color: #94A3B8; font-size: 11px; text-align: center;">⚡</td>
+                <td style="color: #64748B;">-</td>
+                <td><strong style="color: #1E3A8A; font-family: Consolas;">@BankAccountCode</strong></td>
+                <td style="color: #64748B;">-</td>
+                <td style="color: #64748B; font-style: italic;">Contrepartie Auto (@SelectedJournalInfo?.Libelle)</td>
+                <td>-</td>
+                <td>-</td>
+                <td>-</td>
+                <td style="text-align: right; color: #22C55E; font-weight: bold;">@(Balance < 0 ? Math.Abs(Balance).ToString("N2") : "")</td>
+                <td style="text-align: right; color: #EF4444; font-weight: bold;">@(Balance > 0 ? Balance.ToString("N2") : "")</td>
+                <td></td>
+                <td></td>
+            </tr>
+        }
+    </tbody>
+</table>
+</div>
+
+<datalist id="comptes-list">
+    @foreach (var c in FilteredComptesSaisie)
+    {
+        <option value="@c.Code">@c.Display</option>
+    }
+</datalist>
+
+<datalist id="tiers-list">
+    @foreach (var t in Tiers)
+    {
+        <option value="@t.Code">@t.Nom</option>
+    }
+</datalist>
+
+@if (ShowTiersModal)
+{
+    <div class="modal-overlay" @onclick="CloseTiersModal">
+        <div class="modal-content" @onclick:stopPropagation>
+            <div class="modal-header">
+                <h3>👥 Gestion des Tiers</h3>
+                <button class="modal-close" @onclick="CloseTiersModal">✕</button>
+            </div>
+            <div class="modal-split">
+                <div class="modal-table">
+                    <input type="text" placeholder="🔍 Rechercher..." @bind="ModalTiersSearchTerm" @bind:event="oninput" style="margin-bottom: 10px;" />
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>CODE</th>
+                                <th>NOM</th>
+                                <th>TYPE</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var t in FilteredModalTiers)
+                            {
+                                <tr class="@(ModalSelectedTiers?.Code == t.Code ? "selected" : "")" @onclick="() => SelectModalTiers(t)">
+                                    <td><strong style="color: #1E3A8A; font-family: Consolas;">@t.Code</strong></td>
+                                    <td>@t.Nom</td>
+                                    <td>@(t.Type == "C" ? "Client" : "Fournisseur")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="modal-form">
+                    <h4 style="font-size: 11px; font-weight: 700; color: #64748B; margin-bottom: 12px;">@(ModalSelectedTiers == null ? "➕ NOUVEAU" : "✏️ MODIFIER")</h4>
+                    @if (!string.IsNullOrEmpty(ModalTiersErrorMessage))
+                    {
+                        <div style="background-color: #FEE2E2; color: #DC2626; padding: 8px; border-radius: 4px; margin-bottom: 10px; font-size: 10px; font-weight: 600;">
+                            @ModalTiersErrorMessage
+                        </div>
+                    }
+                    <div class="form-group">
+                        <label>Code</label>
+                        <input type="text" @bind="ModalTiersCode" maxlength="10" readonly="@(ModalSelectedTiers != null)" placeholder="ex: C001" />
+                    </div>
+                    <div class="form-group">
+                        <label>Nom</label>
+                        <input type="text" @bind="ModalTiersNom" placeholder="ex: Client ABC" />
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select @bind="ModalTiersType">
+                            <option value="C">Client</option>
+                            <option value="F">Fournisseur</option>
+                        </select>
+                    </div>
+                    <button class="modal-btn modal-btn-primary" @onclick="SaveModalTiers">💾 ENREGISTRER</button>
+                    <button class="modal-btn modal-btn-secondary" @onclick="ClearModalTiers">➕ NOUVEAU</button>
+                    @if (ModalSelectedTiers != null)
+                    {
+                        <button class="modal-btn" style="background: #FEE2E2; color: #DC2626;" @onclick="DeleteModalTiers">🗑️ SUPPRIMER</button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (ShowPlanComptableModal)
+{
+    <div class="modal-overlay" @onclick="ClosePlanComptableModal">
+        <div class="modal-content" @onclick:stopPropagation>
+            <div class="modal-header">
+                <h3>📊 Plan Comptable</h3>
+                <button class="modal-close" @onclick="ClosePlanComptableModal">✕</button>
+            </div>
+            <div class="modal-split">
+                <div class="modal-table">
+                    <input type="text" placeholder="🔍 Rechercher..." @bind="ModalSearchTerm" @bind:event="oninput" style="margin-bottom: 10px;" />
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>CODE</th>
+                                <th>INTITULÉ</th>
+                                <th>TYPE</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in FilteredModalComptes)
+                            {
+                                <tr class="@(ModalSelectedCompte?.Code == c.Code ? "selected" : "")" @onclick="() => SelectModalCompte(c)">
+                                    <td><strong style="color: #1E3A8A; font-family: Consolas;">@c.Code</strong></td>
+                                    <td>@c.Intitule</td>
+                                    <td>@GetTypeLabel(c.Type)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="modal-form">
+                    <h4 style="font-size: 11px; font-weight: 700; color: #64748B; margin-bottom: 12px;">@(ModalSelectedCompte == null ? "➕ NOUVEAU" : "✏️ MODIFIER")</h4>
+                    @if (!string.IsNullOrEmpty(ModalErrorMessage))
+                    {
+                        <div style="background-color: #FEE2E2; color: #DC2626; padding: 8px; border-radius: 4px; margin-bottom: 10px; font-size: 10px; font-weight: 600;">
+                            @ModalErrorMessage
+                        </div>
+                    }
+                    <div class="form-group">
+                        <label>Code</label>
+                        <input type="text" @bind="ModalEditCode" maxlength="10" />
+                    </div>
+                    <div class="form-group">
+                        <label>Intitulé</label>
+                        <input type="text" @bind="ModalEditIntitule" />
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select @bind="ModalEditType">
+                            <option value="G">Général</option>
+                            <option value="C">Client</option>
+                            <option value="F">Fournisseur</option>
+                            <option value="A">Analytique</option>
+                        </select>
+                    </div>
+                    <button class="modal-btn modal-btn-primary" @onclick="SaveModalCompte">💾 ENREGISTRER</button>
+                    <button class="modal-btn modal-btn-secondary" @onclick="ClearModalCompte">➕ NOUVEAU</button>
+                    @if (ModalSelectedCompte != null)
+                    {
+                        <button class="modal-btn" style="background: #FEE2E2; color: #DC2626;" @onclick="DeleteModalCompte">🗑️ SUPPRIMER</button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* Modal Journal *@
+@if (ShowJournalModal)
+{
+    <div class="modal-overlay" @onclick="CloseJournalModal">
+        <div class="modal-content" @onclick:stopPropagation>
+            <div class="modal-header">
+                <h3>📒 Journaux</h3>
+                <button class="modal-close" @onclick="CloseJournalModal">✕</button>
+            </div>
+            <div class="modal-split">
+                <div class="modal-table">
+                    <input type="text" placeholder="🔍 Rechercher..." @bind="ModalJournalSearchTerm" @bind:event="oninput" style="margin-bottom: 10px;" />
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>CODE</th>
+                                <th>LIBELLÉ</th>
+                                <th>TYPE</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var j in FilteredModalJournaux)
+                            {
+                                <tr class="@(ModalSelectedJournal?.Code == j.Code ? "selected" : "")" @onclick="() => SelectModalJournal(j)">
+                                    <td><strong style="color: #1E3A8A; font-family: Consolas;">@j.Code</strong></td>
+                                    <td>@j.Libelle</td>
+                                    <td>@j.Type</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="modal-form">
+                    <h4 style="font-size: 11px; font-weight: 700; color: #64748B; margin-bottom: 12px;">@(ModalSelectedJournal == null ? "➕ NOUVEAU" : "✏️ MODIFIER")</h4>
+                    @if (!string.IsNullOrEmpty(ModalJournalErrorMessage))
+                    {
+                        <div style="background-color: #FEE2E2; color: #DC2626; padding: 8px; border-radius: 4px; margin-bottom: 10px; font-size: 10px; font-weight: 600;">
+                            @ModalJournalErrorMessage
+                        </div>
+                    }
+                    <div class="form-group">
+                        <label>Code</label>
+                        <input type="text" @bind="ModalJournalCode" maxlength="5" style="text-transform: uppercase;" />
+                    </div>
+                    <div class="form-group">
+                        <label>Libellé</label>
+                        <input type="text" @bind="ModalJournalLibelle" />
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select @bind="ModalJournalType">
+                            <option value="BQ">BANQUE</option>
+                            <option value="CA">CAISSE</option>
+                            <option value="AC">ACHATS</option>
+                            <option value="VT">VENTES</option>
+                            <option value="OD">OP. DIVERSES</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Compte Contrepartie</label>
+                        <input type="text" @bind="ModalJournalCompte" placeholder="ex: 512000" />
+                    </div>
+                    <button class="modal-btn modal-btn-primary" @onclick="SaveModalJournal">💾 ENREGISTRER</button>
+                    <button class="modal-btn modal-btn-secondary" @onclick="ClearModalJournal">➕ NOUVEAU</button>
+                    @if (ModalSelectedJournal != null)
+                    {
+                        <button class="modal-btn" style="background: #FEE2E2; color: #DC2626;" @onclick="DeleteModalJournal">🗑️ SUPPRIMER</button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="page-bottom-spacer"></div>
+
+<div class="footer">
+    <span>LIGNES: <strong>@Ecritures.Count</strong></span>
+    <span>DÉBIT: <strong style="color: #22C55E;">@TotalDebit.ToString("N2") MGA</strong></span>
+    <span>CRÉDIT: <strong style="color: #EF4444;">@TotalCredit.ToString("N2") MGA</strong></span>
+    @if (IsBalanced)
+    {
+        <span class="badge-ok">✓ ÉQUILIBRÉ</span>
+    }
+    else if (IsBankJournal && Ecritures.Any(e => !string.IsNullOrEmpty(e.Compte)))
+    {
+        <span style="background: #DBEAFE; color: #1E40AF; padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: 600;">⚡ CONTREPARTIE AUTO: @BankAccountCode (@Math.Abs(Balance).ToString("N2"))</span>
+    }
+    else
+    {
+        <span class="badge-err">✗ DÉSÉQUILIBRÉ</span>
+    }
+</div>
+
+@code {
+    private List<JournalDto> Journaux = new();
+    private List<CompteDto> Comptes = new();
+    private List<TiersDto> Tiers = new();
+    private List<EcritureDto> Ecritures = new();
+    private List<BrouillardHeaderDto> BrouillardHeaders = new();
+    private string SelectedJournal = "BQ";
+    private long SelectedHeaderId = 0;
+    private int SelectedMonth = DateTime.Now.Month;
+    private int SelectedYear = DateTime.Now.Year;
+    private string? Message;
+    private bool IsError;
+    private int CurrentRow = 0;
+    private const int MaxColumns = 9; // Columns 0-8 (Jour, Compte, Tiers, Libelle, NumPiece, DatePiece, Contrepartie-readonly, Debit, Credit)
+    
+    private BrouillardHeaderDto? CurrentBrouillardHeader => BrouillardHeaders.FirstOrDefault(h => h.Id == SelectedHeaderId);
+    
+    // Offline mode
+    private bool IsOffline = false;
+    private int PendingSyncCount = 0;
+
+    private DotNetObjectReference<Saisie>? _dotNetRef;
+
+    private decimal TotalDebit => Ecritures.Sum(e => e.Debit ?? 0);
+    private decimal TotalCredit => Ecritures.Sum(e => e.Credit ?? 0);
+    private decimal Balance => TotalDebit - TotalCredit;
+    private bool IsBalanced => Math.Abs(Balance) < 0.01m;
+    
+    // Bank journal detection
+    private JournalDto? SelectedJournalInfo => Journaux.FirstOrDefault(j => j.Code == SelectedJournal);
+    private bool IsBankJournal => SelectedJournal.StartsWith("BQ") || SelectedJournal.StartsWith("CA");
+    private string BankAccountCode => SelectedJournalInfo?.CompteBanque ?? "512000";
+    
+    // For bank journals, allow save even if unbalanced (will add auto-counterpart)
+    private bool CanSave => IsBalanced || (IsBankJournal && Math.Abs(Balance) > 0.01m && Ecritures.Any(e => !string.IsNullOrEmpty(e.Compte)));
+
+    // Accounts filtering by Journal Type
+    private IEnumerable<CompteDto> FilteredComptesSaisie
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(SelectedJournal)) return Comptes;
+
+            if (SelectedJournal.StartsWith("BQ")) 
+            {
+                return Comptes.OrderByDescending(c => c.Code.StartsWith("512") || c.Code.StartsWith("4") ? 1 : 0);
+            }
+            if (SelectedJournal.StartsWith("AC"))
+            {
+                return Comptes.OrderByDescending(c => c.Code.StartsWith("6") || c.Code.StartsWith("401") ? 1 : 0);
+            }
+            if (SelectedJournal.StartsWith("VT"))
+            {
+                return Comptes.OrderByDescending(c => c.Code.StartsWith("7") || c.Code.StartsWith("411") ? 1 : 0);
+            }
+            
+            return Comptes;
+        }
+    }
+
+    // Modal Plan Comptable
+    private bool ShowPlanComptableModal = false;
+    private string ModalSearchTerm = "";
+    private CompteDto? ModalSelectedCompte;
+    private string ModalEditCode = "";
+    private string ModalOriginalCode = ""; // Track original code for edit detection
+    private string ModalEditIntitule = "";
+    private string ModalEditType = "G";
+
+    private IEnumerable<CompteDto> FilteredModalComptes => string.IsNullOrWhiteSpace(ModalSearchTerm) 
+        ? Comptes 
+        : Comptes.Where(c => c.Code.Contains(ModalSearchTerm, StringComparison.OrdinalIgnoreCase) 
+                           || c.Intitule.Contains(ModalSearchTerm, StringComparison.OrdinalIgnoreCase));
+
+    // Modal Journal
+    private bool ShowJournalModal = false;
+    private string ModalJournalSearchTerm = "";
+    private JournalDto? ModalSelectedJournal;
+    private string ModalJournalCode = "";
+    private string ModalJournalOriginalCode = "";
+    private string ModalJournalLibelle = "";
+    private string ModalJournalType = "BQ";
+    private string ModalJournalCompte = "";
+    private string ModalJournalErrorMessage = "";
+
+    private IEnumerable<JournalDto> FilteredModalJournaux => string.IsNullOrWhiteSpace(ModalJournalSearchTerm) 
+        ? Journaux 
+        : Journaux.Where(j => j.Code.Contains(ModalJournalSearchTerm, StringComparison.OrdinalIgnoreCase) 
+                           || j.Libelle.Contains(ModalJournalSearchTerm, StringComparison.OrdinalIgnoreCase));
+
+    // Session info
+    private string SocieteCode => Session.CurrentSocieteCode ?? "";
+    private string CurrentUser => Session.CurrentUsername ?? "Inconnu";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Session.LoadSession();
+        if (string.IsNullOrEmpty(SocieteCode)) return; // Not logged in
+        
+        Journaux = await Db.GetJournaux(SocieteCode);
+        Comptes = await Db.GetComptes(SocieteCode);
+        Tiers = await Db.GetTiers(SocieteCode);
+        await OnJournalChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("setupGridNavigation", _dotNetRef);
+            
+            // Check offline status
+            try {
+                IsOffline = await JS.InvokeAsync<bool>("offlineCache.isOffline");
+                PendingSyncCount = await JS.InvokeAsync<int>("offlineCache.getPendingCount");
+            } catch { IsOffline = false; }
+            
+            // Cache data for offline use
+            await CacheDataForOffline();
+            StateHasChanged();
+        }
+    }
+
+    private async Task CacheDataForOffline()
+    {
+        try
+        {
+            var journauxJson = System.Text.Json.JsonSerializer.Serialize(Journaux);
+            var comptesJson = System.Text.Json.JsonSerializer.Serialize(Comptes);
+            await JS.InvokeVoidAsync("offlineCache.cacheJournaux", journauxJson);
+            await JS.InvokeVoidAsync("offlineCache.cacheComptes", comptesJson);
+        }
+        catch { /* Ignore caching errors */ }
+    }
+
+    private async Task CheckOfflineStatus()
+    {
+        try
+        {
+            IsOffline = await JS.InvokeAsync<bool>("offlineCache.isOffline");
+            PendingSyncCount = await JS.InvokeAsync<int>("offlineCache.getPendingCount");
+        }
+        catch { IsOffline = false; }
+    }
+
+    [JSInvokable]
+    public async Task NavigateToNextCell(int row, int col)
+    {
+        int nextCol = col + 1;
+
+        if (nextCol >= MaxColumns)
+        {
+            // Dernière colonne → nouvelle ligne
+            var newItem = new EcritureDto { JournalCode = SelectedJournal };
+            if (Ecritures.Count > 0)
+            {
+                var last = Ecritures[Ecritures.Count - 1];
+                newItem.Date = last.Date;
+                newItem.Libelle = last.Libelle;
+            }
+            else
+            {
+                newItem.Date = DateOnly.FromDateTime(DateTime.Today);
+            }
+            Ecritures.Add(newItem);
+            CurrentRow = Ecritures.Count - 1;
+            StateHasChanged();
+            await Task.Delay(100);
+            await JS.InvokeVoidAsync("focusElement", $"cell-{Ecritures.Count - 1}-0");
+        }
+        else
+        {
+            // Colonne suivante - skip column 6 (Contrepartie readonly)
+            if (nextCol == 6) nextCol = 7;
+            await JS.InvokeVoidAsync("focusElement", $"cell-{row}-{nextCol}");
+        }
+    }
+
+    [JSInvokable]
+    public async Task CopyFromAbove(int row, int col)
+    {
+        if (row <= 0 || row >= Ecritures.Count) return;
+        
+        var above = Ecritures[row - 1];
+        var current = Ecritures[row];
+
+        switch (col)
+        {
+            case 0: // JOUR (Date)
+                current.Date = above.Date;
+                break;
+            case 1: // Compte
+                current.Compte = above.Compte;
+                break;
+            case 2: // Tiers
+                current.Tiers = above.Tiers;
+                break;
+            case 3: // Libelle
+                current.Libelle = above.Libelle;
+                break;
+            case 4: // NumPiece
+                current.NumPiece = above.NumPiece;
+                break;
+            case 5: // DatePiece
+                current.DatePiece = above.DatePiece;
+                break;
+        }
+
+        await SaveToBrouillard();
+        StateHasChanged();
+        await Task.Delay(50);
+        await JS.InvokeVoidAsync("focusElement", $"cell-{row}-{col}");
+    }
+
+    [JSInvokable]
+    public async Task AutoBalance(int row, int col)
+    {
+        if (row < 0 || row >= Ecritures.Count) return;
+
+        var diff = TotalDebit - TotalCredit;
+        var current = Ecritures[row];
+
+        if (col == 7) // Debit column
+        {
+            if (diff < 0)
+            {
+                current.Debit = Math.Abs(diff);
+                current.Credit = null;
+            }
+        }
+        else if (col == 8) // Credit column
+        {
+            if (diff > 0)
+            {
+                current.Credit = diff;
+                current.Debit = null;
+            }
+        }
+
+        await SaveToBrouillard();
+        StateHasChanged();
+    }
+
+    private async Task OnJournalChanged()
+    {
+        await LoadBrouillardHeaders();
+        
+        // Prioritize user's own last brouillard
+        var userBrouillard = BrouillardHeaders.FirstOrDefault(h => h.CreatedBy == CurrentUser);
+        
+        if (userBrouillard != null)
+        {
+            SelectedHeaderId = userBrouillard.Id;
+            await LoadEcritures();
+        }
+        else
+        {
+            // Create new brouillard for this user
+            SelectedHeaderId = 0;
+            await CreateNewBrouillard();
+        }
+    }
+
+    private async Task LoadBrouillardHeaders()
+    {
+        BrouillardHeaders = await Db.GetBrouillardHeaders(SocieteCode, SelectedJournal);
+    }
+
+    private async Task OnBrouillardChanged()
+    {
+        if (SelectedHeaderId == 0)
+        {
+            await CreateNewBrouillard();
+        }
+        else
+        {
+            await LoadEcritures();
+        }
+    }
+
+    private async Task CreateNewBrouillard()
+    {
+        var libelle = $"Saisie du {DateTime.Now:dd/MM/yyyy HH:mm}";
+        SelectedHeaderId = await Db.CreateBrouillardHeader(SocieteCode, SelectedJournal, libelle, CurrentUser);
+        await LoadBrouillardHeaders();
+        Ecritures = new List<EcritureDto>();
+        await AddRow();
+        CurrentRow = 0;
+    }
+
+    private async Task LoadEcritures()
+    {
+        if (SelectedHeaderId > 0)
+        {
+            var draft = await Db.GetBrouillard(SelectedHeaderId, SelectedJournal);
+            if (draft.Count > 0)
+            {
+                Ecritures = draft;
+            }
+            else
+            {
+                Ecritures = new List<EcritureDto>();
+                await AddRow();
+            }
+        }
+        else
+        {
+            Ecritures = new List<EcritureDto>();
+            await AddRow();
+        }
+        CurrentRow = 0;
+    }
+
+    private async Task DeleteCurrentBrouillard()
+    {
+        if (SelectedHeaderId > 0)
+        {
+            var idToDelete = SelectedHeaderId;
+            SelectedHeaderId = 0; // Prevent concurrent saves
+            await Db.DeleteBrouillardHeader(idToDelete);
+            await LoadBrouillardHeaders();
+            if (BrouillardHeaders.Count > 0)
+            {
+                SelectedHeaderId = BrouillardHeaders[0].Id;
+                await LoadEcritures();
+            }
+            else
+            {
+                await CreateNewBrouillard();
+            }
+        }
+    }
+
+    private async Task AddRow()
+    {
+        Ecritures.Add(new EcritureDto { JournalCode = SelectedJournal, Date = DateOnly.FromDateTime(DateTime.Today) });
+        CurrentRow = Ecritures.Count - 1;
+        await SaveToBrouillard();
+    }
+
+    private async Task SaveToBrouillard()
+    {
+        if (SelectedHeaderId > 0)
+        {
+            await Db.SaveBrouillard(SelectedHeaderId, Ecritures);
+        }
+    }
+
+    private async Task OnDebitChanged(EcritureDto e)
+    {
+        if (e.Debit.HasValue && e.Debit.Value != 0)
+        {
+            e.Credit = null;
+        }
+        await SaveToBrouillard();
+    }
+
+    private async Task OnCreditChanged(EcritureDto e)
+    {
+        if (e.Credit.HasValue && e.Credit.Value != 0)
+        {
+            e.Debit = null;
+        }
+        await SaveToBrouillard();
+    }
+
+    private int GetDay(EcritureDto e)
+    {
+        if (!e.Date.HasValue)
+        {
+            e.Date = new DateOnly(SelectedYear, SelectedMonth, DateTime.Today.Day);
+        }
+        return e.Date.Value.Day;
+    }
+
+    private async Task SetDay(EcritureDto e, ChangeEventArgs ev)
+    {
+        if (int.TryParse(ev.Value?.ToString(), out int day))
+        {
+            // Only update model if valid
+            if (day >= 1 && day <= DateTime.DaysInMonth(SelectedYear, SelectedMonth))
+            {
+                e.Date = new DateOnly(SelectedYear, SelectedMonth, day);
+                await SaveToBrouillard();
+            }
+            // If invalid, do not update model (keep previous valid date), 
+            // but let browser show red border due to HTML5 max attribute
+        }
+    }
+
+    private async Task Save()
+    {
+        // For non-bank journals, require balance
+        if (!IsBalanced && !IsBankJournal)
+        {
+            Message = $"Non équilibré ! Écart: {Math.Abs(Balance):N2} MGA";
+            IsError = true;
+            return;
+        }
+
+        await CheckOfflineStatus();
+        var ecrituresToSave = Ecritures
+            .Where(e => !string.IsNullOrWhiteSpace(e.Compte) && (e.Debit.HasValue || e.Credit.HasValue))
+            .ToList();
+
+        if (ecrituresToSave.Count == 0)
+        {
+            Message = "Aucune écriture valide à enregistrer";
+            IsError = true;
+            return;
+        }
+
+        foreach (var e in ecrituresToSave)
+        {
+            e.JournalCode = SelectedJournal;
+        }
+
+        // Add auto-counterpart for bank journals if unbalanced
+        if (IsBankJournal && !IsBalanced && Math.Abs(Balance) > 0.01m)
+        {
+            var lastEntry = ecrituresToSave.LastOrDefault();
+            var counterpartEntry = new EcritureDto
+            {
+                JournalCode = SelectedJournal,
+                Date = lastEntry?.Date ?? DateOnly.FromDateTime(DateTime.Now),
+                Compte = BankAccountCode,
+                Libelle = $"Contrepartie Auto ({SelectedJournalInfo?.Libelle ?? "Banque"})",
+                Debit = Balance < 0 ? Math.Abs(Balance) : null,
+                Credit = Balance > 0 ? Balance : null
+            };
+            ecrituresToSave.Add(counterpartEntry);
+        }
+
+        if (IsOffline)
+        {
+            try
+            {
+                var actionJson = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    action = "save_ecritures",
+                    data = ecrituresToSave
+                });
+                await JS.InvokeVoidAsync("offlineCache.queueAction", actionJson);
+                PendingSyncCount = await JS.InvokeAsync<int>("offlineCache.getPendingCount");
+                
+                Message = $"⏳ {ecrituresToSave.Count} écritures en attente de synchronisation";
+                IsError = false;
+            }
+            catch (Exception ex)
+            {
+                Message = $"Erreur: {ex.Message}";
+                IsError = true;
+                return;
+            }
+        }
+        else
+        {
+            foreach (var e in ecrituresToSave)
+            {
+                await Db.SaveEcriture(SocieteCode, e);
+            }
+            Message = "Enregistré avec succès !";
+            IsError = false;
+        }
+        
+        if (SelectedHeaderId > 0)
+        {
+            await Db.ClearBrouillard(SelectedHeaderId);
+        }
+        await CreateNewBrouillard();
+    }
+
+    private async Task Delete(EcritureDto e)
+    {
+        if (e.Id > 0) await Db.DeleteEcriture(e.Id);
+        Ecritures.Remove(e);
+        if (Ecritures.Count == 0) await AddRow();
+        await SaveToBrouillard();
+    }
+
+    // ===== Modal Plan Comptable Methods =====
+    
+    private async Task OpenPlanComptableModal()
+    {
+        Comptes = await Db.GetComptes(SocieteCode); // Refresh list
+        ShowPlanComptableModal = true;
+        ClearModalCompte();
+    }
+
+    private async Task ClosePlanComptableModal()
+    {
+        ShowPlanComptableModal = false;
+        Comptes = await Db.GetComptes(SocieteCode); // Refresh datalist
+    }
+
+    private void SelectModalCompte(CompteDto c)
+    {
+        ModalSelectedCompte = c;
+        ModalEditCode = c.Code;
+        ModalOriginalCode = c.Code; // Store original code for comparison
+        ModalEditIntitule = c.Intitule;
+        ModalEditType = c.Type;
+        ModalErrorMessage = "";
+    }
+
+    private void ClearModalCompte()
+    {
+        ModalSelectedCompte = null;
+        ModalEditCode = "";
+        ModalOriginalCode = "";
+        ModalEditIntitule = "";
+        ModalEditType = "G";
+        ModalErrorMessage = "";
+    }
+
+    private string ModalErrorMessage = "";
+
+    private async Task SaveModalCompte()
+    {
+        ModalErrorMessage = "";
+        ModalEditCode = ModalEditCode?.Trim() ?? "";
+
+        if (string.IsNullOrWhiteSpace(ModalEditCode) || string.IsNullOrWhiteSpace(ModalEditIntitule)) 
+        {
+            ModalErrorMessage = "Veuillez remplir le code et l'intitulé.";
+            return;
+        }
+
+        // Validation: Règle des 7 Classes
+        if (!System.Text.RegularExpressions.Regex.IsMatch(ModalEditCode, "^[1-7]"))
+        {
+            ModalErrorMessage = "⚠️ Le compte doit commencer par 1 à 7.";
+            return;
+        }
+
+        // Check for duplicate code
+        // For new compte: check if code exists
+        // For edit: check if new code exists (but ignore if same as original)
+        bool isCodeChanged = ModalSelectedCompte != null && ModalEditCode != ModalOriginalCode;
+        if ((ModalSelectedCompte == null || isCodeChanged) && Comptes.Any(c => c.Code == ModalEditCode))
+        {
+            ModalErrorMessage = "⚠️ Ce code de compte existe déjà.";
+            return;
+        }
+
+        // If editing and code changed, delete the old compte first
+        if (isCodeChanged)
+        {
+            await Db.DeleteCompte(SocieteCode, ModalOriginalCode);
+        }
+
+        await Db.SaveCompte(SocieteCode, new CompteDto { Code = ModalEditCode, Intitule = ModalEditIntitule, Type = ModalEditType });
+        Comptes = await Db.GetComptes(SocieteCode);
+        ClearModalCompte();
+    }
+
+    private async Task DeleteModalCompte()
+    {
+        if (ModalSelectedCompte != null)
+        {
+            await Db.DeleteCompte(SocieteCode, ModalSelectedCompte.Code);
+            Comptes = await Db.GetComptes(SocieteCode);
+            ClearModalCompte();
+        }
+    }
+
+    // ===== Modal Tiers Methods =====
+    
+    private bool ShowTiersModal = false;
+    private string ModalTiersSearchTerm = "";
+    private TiersDto? ModalSelectedTiers;
+    private string ModalTiersCode = "";
+    private string ModalTiersNom = "";
+    private string ModalTiersType = "C";
+    private string ModalTiersErrorMessage = "";
+
+    private IEnumerable<TiersDto> FilteredModalTiers => string.IsNullOrWhiteSpace(ModalTiersSearchTerm) 
+        ? Tiers 
+        : Tiers.Where(t => t.Code.Contains(ModalTiersSearchTerm, StringComparison.OrdinalIgnoreCase) 
+                           || t.Nom.Contains(ModalTiersSearchTerm, StringComparison.OrdinalIgnoreCase));
+
+    private async Task OpenTiersModal()
+    {
+        Tiers = await Db.GetTiers(SocieteCode);
+        ShowTiersModal = true;
+        ClearModalTiers();
+    }
+
+    private async Task CloseTiersModal()
+    {
+        ShowTiersModal = false;
+        Tiers = await Db.GetTiers(SocieteCode);
+    }
+
+    private void SelectModalTiers(TiersDto t)
+    {
+        ModalSelectedTiers = t;
+        ModalTiersCode = t.Code;
+        ModalTiersNom = t.Nom;
+        ModalTiersType = t.Type;
+        ModalTiersErrorMessage = "";
+    }
+
+    private void ClearModalTiers()
+    {
+        ModalSelectedTiers = null;
+        ModalTiersCode = "";
+        ModalTiersNom = "";
+        ModalTiersType = "C";
+        ModalTiersErrorMessage = "";
+    }
+
+    private async Task SaveModalTiers()
+    {
+        ModalTiersErrorMessage = "";
+        ModalTiersCode = ModalTiersCode?.Trim() ?? "";
+
+        if (string.IsNullOrWhiteSpace(ModalTiersCode) || string.IsNullOrWhiteSpace(ModalTiersNom)) 
+        {
+            ModalTiersErrorMessage = "Remplir Code et Nom svp.";
+            return;
+        }
+
+        await Db.SaveTiers(SocieteCode, new TiersDto { Code = ModalTiersCode, Nom = ModalTiersNom, Type = ModalTiersType });
+        Tiers = await Db.GetTiers(SocieteCode);
+        ClearModalTiers();
+    }
+
+    private async Task DeleteModalTiers()
+    {
+        if (ModalSelectedTiers != null)
+        {
+            await Db.DeleteTiers(SocieteCode, ModalSelectedTiers.Code);
+            Tiers = await Db.GetTiers(SocieteCode);
+            ClearModalTiers();
+        }
+    }
+
+    // ===== Modal Journal Methods =====
+
+    private void OpenJournalModal()
+    {
+        ShowJournalModal = true;
+        ClearModalJournal();
+    }
+
+    private void CloseJournalModal()
+    {
+        ShowJournalModal = false;
+        ClearModalJournal();
+    }
+
+    private void SelectModalJournal(JournalDto j)
+    {
+        ModalSelectedJournal = j;
+        ModalJournalCode = j.Code;
+        ModalJournalOriginalCode = j.Code;
+        ModalJournalLibelle = j.Libelle;
+        ModalJournalType = j.Type;
+        ModalJournalCompte = j.CompteBanque;
+        ModalJournalErrorMessage = "";
+    }
+
+    private void ClearModalJournal()
+    {
+        ModalSelectedJournal = null;
+        ModalJournalCode = "";
+        ModalJournalOriginalCode = "";
+        ModalJournalLibelle = "";
+        ModalJournalType = "BQ";
+        ModalJournalCompte = "";
+        ModalJournalErrorMessage = "";
+    }
+
+    private async Task SaveModalJournal()
+    {
+        ModalJournalErrorMessage = "";
+        ModalJournalCode = ModalJournalCode?.Trim()?.ToUpper() ?? "";
+
+        if (string.IsNullOrWhiteSpace(ModalJournalCode) || string.IsNullOrWhiteSpace(ModalJournalLibelle))
+        {
+            ModalJournalErrorMessage = "Veuillez remplir le code et le libellé.";
+            return;
+        }
+
+        // Check for duplicate code
+        bool isCodeChanged = ModalSelectedJournal != null && ModalJournalCode != ModalJournalOriginalCode;
+        if ((ModalSelectedJournal == null || isCodeChanged) && Journaux.Any(j => j.Code == ModalJournalCode))
+        {
+            ModalJournalErrorMessage = "⚠️ Ce code de journal existe déjà.";
+            return;
+        }
+
+        // If editing and code changed, delete the old journal first
+        if (isCodeChanged)
+        {
+            await Db.DeleteJournal(SocieteCode, ModalJournalOriginalCode);
+        }
+
+        await Db.SaveJournal(SocieteCode, new JournalDto { Code = ModalJournalCode, Libelle = ModalJournalLibelle, Type = ModalJournalType, CompteBanque = ModalJournalCompte });
+        Journaux = await Db.GetJournaux(SocieteCode);
+        ClearModalJournal();
+    }
+
+    private async Task DeleteModalJournal()
+    {
+        if (ModalSelectedJournal != null)
+        {
+            await Db.DeleteJournal(SocieteCode, ModalSelectedJournal.Code);
+            Journaux = await Db.GetJournaux(SocieteCode);
+            ClearModalJournal();
+        }
+    }
+
+    private async Task SyncOfflineData()
+    {
+        try
+        {
+            var queueJson = await JS.InvokeAsync<string>("offlineCache.getQueue");
+            var queue = System.Text.Json.JsonSerializer.Deserialize<List<SyncAction>>(queueJson);
+
+            int processed = 0;
+            if (queue != null)
+            {
+                foreach (var item in queue)
+                {
+                    if (item.action == "save_ecritures")
+                    {
+                        if (item.data != null)
+                        {
+                            var ecritures = System.Text.Json.JsonSerializer.Deserialize<List<EcritureDto>>(item.data.ToString()!);
+                            if (ecritures != null)
+                            {
+                                foreach (var e in ecritures)
+                                {
+                                    await Db.SaveEcriture(SocieteCode, e);
+                                }
+                                processed++;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (processed > 0)
+            {
+                await JS.InvokeVoidAsync("offlineCache.clearQueue");
+                PendingSyncCount = 0;
+                Message = $"✅ Synchronisation terminée : {processed} lots traités";
+                IsError = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            Message = $"Erreur sync: {ex.Message}";
+            IsError = true;
+        }
+    }
+
+    private class SyncAction
+    {
+        public string id { get; set; } = "";
+        public string action { get; set; } = "";
+        public object data { get; set; } = new();
+        public string timestamp { get; set; } = "";
+    }
+
+    private string GetTypeLabel(string type) => type switch
+    {
+        "G" => "Général",
+        "C" => "Client",
+        "F" => "Fournisseur",
+        "A" => "Analytique",
+        _ => type
+    };
+
+    public void Dispose()
+    {
+        _dotNetRef?.Dispose();
+    }
+}

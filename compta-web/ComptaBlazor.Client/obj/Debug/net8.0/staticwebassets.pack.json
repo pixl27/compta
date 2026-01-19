@@ -1,0 +1,69 @@
+{
+  "Files": [
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\bin\\Debug\\net8.0\\wwwroot\\_framework\\blazor.webassembly.js",
+      "PackagePath": "staticwebassets\\_framework\\blazor.webassembly.js"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\obj\\Debug\\net8.0\\compressed\\iride839dm.gz",
+      "PackagePath": "staticwebassets\\_framework\\blazor.webassembly.js.gz"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\obj\\Debug\\net8.0\\scopedcss\\bundle\\ComptaBlazor.Client.styles.css",
+      "PackagePath": "staticwebassets\\ComptaBlazor.Client.styles.css"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\wwwroot\\css\\app.css",
+      "PackagePath": "staticwebassets\\css\\app.css"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\wwwroot\\css\\bootstrap\\bootstrap.min.css",
+      "PackagePath": "staticwebassets\\css\\bootstrap\\bootstrap.min.css"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\wwwroot\\css\\bootstrap\\bootstrap.min.css.map",
+      "PackagePath": "staticwebassets\\css\\bootstrap\\bootstrap.min.css.map"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\wwwroot\\icon-192.png",
+      "PackagePath": "staticwebassets\\icon-192.png"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\wwwroot\\icon-512.png",
+      "PackagePath": "staticwebassets\\icon-512.png"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\wwwroot\\js\\app.js",
+      "PackagePath": "staticwebassets\\js\\app.js"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\wwwroot\\manifest.json",
+      "PackagePath": "staticwebassets\\manifest.json"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\wwwroot\\service-worker.js",
+      "PackagePath": "staticwebassets\\service-worker.js"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor.Client\\wwwroot\\service-worker.published.js",
+      "PackagePath": "staticwebassets\\service-worker.published.js"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.ComptaBlazor.Client.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.build.ComptaBlazor.Client.props",
+      "PackagePath": "build\\ComptaBlazor.Client.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildMultiTargeting.ComptaBlazor.Client.props",
+      "PackagePath": "buildMultiTargeting\\ComptaBlazor.Client.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildTransitive.ComptaBlazor.Client.props",
+      "PackagePath": "buildTransitive\\ComptaBlazor.Client.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

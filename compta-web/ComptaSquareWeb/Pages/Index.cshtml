@@ -1,0 +1,125 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Explorateur de Modules";
+}
+
+<div class="header-main">
+    <div class="title-section">
+        <div class="title-text">
+            <h1>Explorateur de Modules</h1>
+            <p>Sélectionnez un module pour commencer votre travail</p>
+        </div>
+    </div>
+    <div class="header-actions">
+        <span style="font-size: 11px; color: var(--text-secondary); margin-right: 15px;">Dernière connexion: Aujourd'hui, 14:00</span>
+        <button class="btn-square btn-primary-square">⚙️ Paramètres</button>
+    </div>
+</div>
+
+<style>
+    .module-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+        padding: 40px;
+    }
+
+    .module-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 25px;
+        text-decoration: none;
+        color: inherit;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .module-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+        border-color: var(--primary-blue);
+    }
+
+    .module-icon {
+        width: 48px;
+        height: 48px;
+        background: var(--highlight);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: var(--primary-deep);
+        margin-bottom: 8px;
+    }
+
+    .module-card h3 {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .module-card p {
+        font-size: 12px;
+        color: var(--text-secondary);
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    .module-footer {
+        margin-top: auto;
+        padding-top: 15px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--primary-blue);
+    }
+</style>
+
+<div class="module-grid">
+    <a href="/Saisie" class="module-card">
+        <div class="module-icon">📊</div>
+        <h3>Comptabilité Générale</h3>
+        <p>Saisie des écritures, consultation des journaux et lettrage des comptes.</p>
+        <div class="module-footer">
+            <span>OUVRIR LE MODULE</span>
+            <span>→</span>
+        </div>
+    </a>
+
+    <a href="/Journaux" class="module-card">
+        <div class="module-icon">📒</div>
+        <h3>Structure & Journaux</h3>
+        <p>Configuration du plan comptable, des journaux et des paramètres fiscaux.</p>
+        <div class="module-footer">
+            <span>GÉRER LA STRUCTURE</span>
+            <span>→</span>
+        </div>
+    </a>
+
+    <a href="#" class="module-card" style="opacity: 0.6; filter: grayscale(1);">
+        <div class="module-icon">👥</div>
+        <h3>Gestion des Tiers</h3>
+        <p>Module de gestion centralisée des clients et fournisseurs.</p>
+        <div class="module-footer">
+            <span style="color: var(--text-muted)">BIENTÔT DISPONIBLE</span>
+        </div>
+    </a>
+
+    <a href="#" class="module-card" style="opacity: 0.6; filter: grayscale(1);">
+        <div class="module-icon">🏦</div>
+        <h3>États Financiers</h3>
+        <p>Bilan, Compte de Résultat et Balances de vérification.</p>
+        <div class="module-footer">
+            <span style="color: var(--text-muted)">BIENTÔT DISPONIBLE</span>
+        </div>
+    </a>
+</div>

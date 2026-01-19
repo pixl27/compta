@@ -1,0 +1,148 @@
+@page
+@model JournalModel
+@{
+    ViewData["Title"] = "Consultation du journal";
+}
+
+<style>
+    .filter-bar {
+        background: var(--surface);
+        padding: 15px 20px;
+        border-bottom: 2px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .filter-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .filter-item label {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+    }
+
+    .filter-item select {
+        padding: 6px 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font-size: 12px;
+        background: #F8FAFC;
+    }
+
+    .summary-bar {
+        background: #1E293B;
+        color: #94A3B8;
+        padding: 12px 25px;
+        border-radius: 8px;
+        margin: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+    }
+
+    .stat-box {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .stat-value {
+        font-weight: 700;
+        font-size: 14px;
+    }
+</style>
+
+<div class="header-main">
+    <div class="title-section">
+        <a href="/" class="back-btn">←</a>
+        <div class="title-text">
+            <h1>Consultation du journal</h1>
+            <p>Visualisation et filtrage des écritures enregistrées</p>
+        </div>
+    </div>
+    <div class="header-actions">
+        <button class="btn-square" onclick="window.print()">🖨️ IMPRIMER LE JOURNAL</button>
+        <button class="btn-square" style="margin-left: 8px;">📊 EXPORTER EXCEL</button>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <form method="get" id="filterForm" class="filter-item">
+        <label>Journal à afficher</label>
+        <select name="journal" onchange="this.form.submit()">
+            <option value="">TOUS LES JOURNAUX</option>
+            @foreach (var j in Model.Journaux)
+            {
+                <option value="@j.Code" selected="@(j.Code == Model.JournalCode)">@j.Display</option>
+            }
+        </select>
+        <button type="submit" class="btn-square" style="height: 32px;">🔄 ACTUALISER</button>
+    </form>
+    
+    <div class="filter-item">
+        <label>Recherche rapide</label>
+        <input type="text" placeholder="Rechercher..." class="btn-square" style="width: 200px; text-align: left; cursor: text;" />
+    </div>
+</div>
+
+<div class="grid-container">
+    <table class="square-grid">
+        <thead>
+            <tr>
+                <th style="width: 60px;">ID</th>
+                <th style="width: 80px;">JRN</th>
+                <th style="width: 100px;">DATE</th>
+                <th style="width: 120px;">COMPTE</th>
+                <th style="width: 120px;">TIERS</th>
+                <th>LIBELLÉ DE L'OPÉRATION</th>
+                <th style="width: 120px; text-align: right;">DÉBIT</th>
+                <th style="width: 120px; text-align: right;">CRÉDIT</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var e in Model.Ecritures)
+            {
+                <tr>
+                    <td style="color: var(--text-muted); font-size: 11px;">@e.Id</td>
+                    <td><strong style="color: var(--primary-deep)">@e.JournalCode</strong></td>
+                    <td style="font-weight: 500;">@e.Date</td>
+                    <td style="font-family: Consolas;">@e.Compte</td>
+                    <td style="font-family: Consolas; color: var(--text-secondary)">@e.Tiers</td>
+                    <td>@e.Libelle</td>
+                    <td style="text-align: right; color: var(--success); font-weight: 600;">@(e.Debit.HasValue ? e.Debit.Value.ToString("N2") : "-")</td>
+                    <td style="text-align: right; color: var(--danger); font-weight: 600;">@(e.Credit.HasValue ? e.Credit.Value.ToString("N2") : "-")</td>
+                </tr>
+            }
+            @if (Model.Ecritures.Count == 0)
+            {
+                <tr>
+                    <td colspan="8" style="text-align: center; padding: 50px; color: var(--text-muted); font-style: italic;">
+                        Aucune écriture enregistrée pour cette sélection
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="summary-bar">
+    <div class="stat-box">
+        <span>ÉLÉMENTS: <strong>@Model.Ecritures.Count</strong></span>
+        <span>JOURNAL: <strong style="color: var(--primary-blue)">@(string.IsNullOrEmpty(Model.JournalCode) ? "CONSOLIDÉ" : Model.JournalCode)</strong></span>
+    </div>
+    
+    <div class="stat-box">
+        <span>TOTAL DÉBIT: <span class="stat-value" style="color: var(--success)">@Model.TotalDebit.ToString("N2") €</span></span>
+        <span>TOTAL CRÉDIT: <span class="stat-value" style="color: var(--danger)">@Model.TotalCredit.ToString("N2") €</span></span>
+        <span class="@(Model.IsBalanced ? "badge-balanced" : "badge-unbalanced")">
+            @(Model.IsBalanced ? "✓ BALANCÉ" : "✗ ÉCART: " + Math.Abs(Model.TotalDebit - Model.TotalCredit).ToString("N2"))
+        </span>
+    </div>
+</div>

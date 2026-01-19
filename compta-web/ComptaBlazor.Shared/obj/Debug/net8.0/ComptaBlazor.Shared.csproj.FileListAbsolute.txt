@@ -1,0 +1,11 @@
+C:\Users\Mahery\Documents\compta-design\compta-web\ComptaBlazor.Shared\bin\Debug\net8.0\ComptaBlazor.Shared.deps.json
+C:\Users\Mahery\Documents\compta-design\compta-web\ComptaBlazor.Shared\bin\Debug\net8.0\ComptaBlazor.Shared.dll
+C:\Users\Mahery\Documents\compta-design\compta-web\ComptaBlazor.Shared\bin\Debug\net8.0\ComptaBlazor.Shared.pdb
+C:\Users\Mahery\Documents\compta-design\compta-web\ComptaBlazor.Shared\obj\Debug\net8.0\ComptaBlazor.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Mahery\Documents\compta-design\compta-web\ComptaBlazor.Shared\obj\Debug\net8.0\ComptaBlazor.Shared.AssemblyInfoInputs.cache
+C:\Users\Mahery\Documents\compta-design\compta-web\ComptaBlazor.Shared\obj\Debug\net8.0\ComptaBlazor.Shared.AssemblyInfo.cs
+C:\Users\Mahery\Documents\compta-design\compta-web\ComptaBlazor.Shared\obj\Debug\net8.0\ComptaBlazor.Shared.csproj.CoreCompileInputs.cache
+C:\Users\Mahery\Documents\compta-design\compta-web\ComptaBlazor.Shared\obj\Debug\net8.0\ComptaBlazor.Shared.dll
+C:\Users\Mahery\Documents\compta-design\compta-web\ComptaBlazor.Shared\obj\Debug\net8.0\refint\ComptaBlazor.Shared.dll
+C:\Users\Mahery\Documents\compta-design\compta-web\ComptaBlazor.Shared\obj\Debug\net8.0\ComptaBlazor.Shared.pdb
+C:\Users\Mahery\Documents\compta-design\compta-web\ComptaBlazor.Shared\obj\Debug\net8.0\ref\ComptaBlazor.Shared.dll

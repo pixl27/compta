@@ -1,0 +1,472 @@
+﻿@inherits LayoutComponentBase
+@using ComptaBlazor.Client.Services
+@inject SessionService Session
+@inject IJSRuntime JS
+@inject TextService Texts
+@inject NavigationManager Nav
+@implements IDisposable
+
+<style>
+    :root {
+        --background: #F8FAFC;
+        --surface: #FFFFFF;
+        --primary-blue: #3B82F6;
+        --primary-deep: #1E3A8A;
+        --text-primary: #0F172A;
+        --text-secondary: #64748B;
+        --border: #E2E8F0;
+        --orange: #F97316;
+        --green: #22C55E;
+    }
+
+    body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--background); }
+
+    /* Navbar */
+    .navbar {
+        height: 70px;
+        background: white;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        padding: 0 20px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+        position: relative;
+        z-index: 50;
+    }
+
+    /* Home Logic */
+    .home-btn {
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        display: flex; /* Centrage */
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        margin-right: 20px;
+        cursor: pointer;
+        background: white;
+        text-decoration: none;
+    }
+    .home-btn:hover { background: #F1F5F9; }
+
+    /* Menu Toggle Button */
+    .menu-toggle-btn {
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        margin-right: 15px;
+        cursor: pointer;
+        background: white;
+        transition: background 0.2s;
+    }
+    .menu-toggle-btn:hover { background: #F1F5F9; }
+
+    /* Menu Items Container */
+    .menu-container {
+        display: flex;
+        flex: 1;
+        gap: 0;
+        height: 100%;
+    }
+
+    /* Individual Nav Item */
+    .nav-item {
+        position: relative;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        cursor: pointer;
+        border-radius: 8px;
+        margin: 0 2px;
+        transition: background 0.1s;
+    }
+    .nav-item:hover { background: #F8FAFC; }
+    
+    .nav-item-content {
+        display: flex;
+        align-items: center;
+    }
+
+    .nav-icon-box {
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        margin-right: 8px;
+    }
+
+    .nav-text {
+        font-size: 12px;
+        font-weight: 800;
+        color: #1E3A8A;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .nav-chevron {
+        font-size: 10px;
+        color: #94A3B8;
+        margin-left: 6px;
+    }
+
+    /* Dropdown Menu */
+    .dropdown {
+        position: absolute;
+        top: 60px; /* Offset from top */
+        left: 0;
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 8px;
+        min-width: 220px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-10px);
+        transition: all 0.2s;
+        z-index: 100;
+    }
+
+    .nav-item:hover .dropdown {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+
+    .dropdown-item {
+        display: block;
+        padding: 12px 20px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #1E293B;
+        text-decoration: none;
+        border-radius: 6px;
+        transition: background 0.1s, transform 0.1s;
+    }
+    .dropdown-item:hover {
+        background: #F1F5F9;
+        color: var(--text-primary);
+        font-weight: 600;
+    }
+
+    /* Brand Right */
+    .nav-brand {
+        display: flex;
+        gap: 0;
+    }
+    .nav-brand span {
+        font-family: 'Segoe UI Black', sans-serif;
+        font-size: 16px;
+        font-weight: 900;
+    }
+
+    /* Page Content */
+    .content-wrapper { padding: 30px; }
+
+    /* Status Bar */
+    .status-foo {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 32px;
+        background: #1E3A8A;
+        color: white;
+        display: flex;
+        align-items: center;
+        padding: 0 20px;
+        font-family: 'Segoe UI', monospace;
+        font-size: 13px;
+        z-index: 1000;
+        gap: 30px;
+        border-top: 1px solid #3B82F6;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+    }
+
+    .status-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .status-label {
+        opacity: 0.7;
+        font-size: 11px;
+        text-transform: uppercase;
+    }
+
+    .status-value {
+        font-weight: 600;
+        color: #F8FAFC;
+    }
+</style>
+
+<div class="navbar">
+    @if (!IsDashboard && !IsMenuVisible)
+    {
+        <!-- Menu Toggle Button (first when collapsed) -->
+        <button class="menu-toggle-btn" @onclick="ToggleMenu" title="Afficher le menu">
+            <span>☰</span>
+        </button>
+    }
+
+    @if (!IsDashboard && IsMenuVisible)
+    {
+        <!-- Menu Toggle Button (first when expanded) -->
+        <button class="menu-toggle-btn" @onclick="ToggleMenu" title="Masquer le menu">
+            <span>◀</span>
+        </button>
+    }
+
+    <!-- Home Button -->
+    <a href="/dashboard" class="home-btn" title="Retour au dashboard">
+        <span>🏠</span>
+    </a>
+
+    <!-- Menus -->
+    <div class="menu-container" style="@(IsMenuVisible || IsDashboard ? "" : "display: none;")">
+        
+        <!-- 1. FICHIER -->
+        <div class="nav-item">
+            <div class="nav-item-content">
+                <div class="nav-icon-box" style="background: #F1F5F9; color: #64748B;">📂</div>
+                <span class="nav-text">FICHIER</span>
+                <span class="nav-chevron">⌄</span>
+            </div>
+            <div class="dropdown">
+                <a href="plan-comptable" class="dropdown-item">Plan Comptable</a>
+                <a href="journaux" class="dropdown-item">Journaux Comptables</a>
+                <div style="border-top: 1px solid #E2E8F0; margin: 4px 0;"></div>
+                <a href="tiers" class="dropdown-item">Entreprises</a>
+                <a href="tiers" class="dropdown-item">Clients</a>
+                <div style="border-top: 1px solid #E2E8F0; margin: 4px 0;"></div>
+                <a href="/" class="dropdown-item" style="color: #EF4444;">Quitter</a>
+            </div>
+        </div>
+
+        <!-- 2. SAISIES -->
+        <div class="nav-item" style="background: #FFF7ED;">
+            <div class="nav-item-content">
+                <div class="nav-icon-box" style="background: #FFEDD5; color: #F97316;">✏️</div>
+                <span class="nav-text" style="color: #1E3A8A;">SAISIES</span>
+                <span class="nav-chevron" style="color: #F97316;">⌄</span>
+            </div>
+            <div class="dropdown">
+                <a href="saisie" class="dropdown-item"><b>Saisie des Écritures</b></a>
+                <a href="#" class="dropdown-item">Édition Bordereaux</a>
+                <a href="mise-a-jour" class="dropdown-item">M.à.J. Bordereaux</a>
+            </div>
+        </div>
+
+        <!-- 3. EDITION -->
+        <div class="nav-item">
+            <div class="nav-item-content">
+                <div class="nav-icon-box" style="background: #F5F3FF; color: #64748B;">📄</div>
+                <span class="nav-text">EDITION</span>
+                <span class="nav-chevron">⌄</span>
+            </div>
+            <div class="dropdown">
+                <a href="#" class="dropdown-item">Relevé de Compte</a>
+                <a href="consultation" class="dropdown-item">Journal</a>
+                <a href="#" class="dropdown-item">Grand-Livre</a>
+                <a href="#" class="dropdown-item">Balance</a>
+                <a href="#" class="dropdown-item">États de Synthèse</a>
+            </div>
+        </div>
+
+        <!-- 4. CLOTURE -->
+        <div class="nav-item">
+            <div class="nav-item-content">
+                <div class="nav-icon-box" style="background: #FEF2F2; color: #64748B;">🔒</div>
+                <span class="nav-text">CLOTURE</span>
+                <span class="nav-chevron">⌄</span>
+            </div>
+            <div class="dropdown">
+                <a href="#" class="dropdown-item">Clôture Mensuelle</a>
+                <a href="#" class="dropdown-item">Clôture Exercice</a>
+            </div>
+        </div>
+
+        <!-- 5. OPTIONS -->
+        <div class="nav-item">
+            <div class="nav-item-content">
+                <div class="nav-icon-box" style="background: #F1F5F9; color: #64748B;">⚙️</div>
+                <span class="nav-text">OPTIONS</span>
+                <span class="nav-chevron">⌄</span>
+            </div>
+             <div class="dropdown">
+                <a href="parametres-societe" class="dropdown-item"><b>Paramètres Société</b></a>
+                <div style="border-top: 1px solid #E2E8F0; margin: 4px 0;"></div>
+                <a href="#" class="dropdown-item">Analytique</a>
+                <a href="#" class="dropdown-item">Budgets</a>
+            </div>
+        </div>
+
+         <!-- 6. UTILIT -->
+        <div class="nav-item">
+            <div class="nav-item-content">
+                <div class="nav-icon-box" style="background: #FFFBEB; color: #64748B;">🛠️</div>
+                <span class="nav-text">UTILIT.</span>
+                <span class="nav-chevron">⌄</span>
+            </div>
+             <div class="dropdown">
+                <a href="#" class="dropdown-item">Sauvegarde</a>
+                <a href="#" class="dropdown-item">Recherche</a>
+            </div>
+        </div>
+
+         <!-- 7. IMPAYES -->
+        <div class="nav-item">
+            <div class="nav-item-content">
+                <div class="nav-icon-box" style="background: #FEF2F2; color: #64748B;">⚠️</div>
+                <span class="nav-text">IMPAYÉS</span>
+                <span class="nav-chevron">⌄</span>
+            </div>
+            <div class="dropdown">
+                <a href="#" class="dropdown-item">Relances</a>
+                <a href="#" class="dropdown-item">Échéancier</a>
+            </div>
+        </div>
+
+         <!-- 8. SORTIE -->
+        <div class="nav-item">
+            <div class="nav-item-content">
+                <div class="nav-icon-box" style="background: #F0FDF4; color: #64748B;">🚪</div>
+                <span class="nav-text">SORTIE</span>
+                <span class="nav-chevron">⌄</span>
+            </div>
+             <div class="dropdown">
+                <a href="#" class="dropdown-item">Export Excel</a>
+                <a href="#" class="dropdown-item">Vers Paie</a>
+            </div>
+        </div>
+
+         <!-- 9. INTEGRAT -->
+        <div class="nav-item">
+            <div class="nav-item-content">
+                <div class="nav-icon-box" style="background: #F1F5F9; color: #64748B;">🔄</div>
+                <span class="nav-text">INTEGRAT.</span>
+                <span class="nav-chevron">⌄</span>
+            </div>
+             <div class="dropdown">
+                <a href="#" class="dropdown-item">Import Relevé Bancaire</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Brand -->
+    <div class="nav-brand" style="align-items: center; gap: 10px;">
+        @if (Texts.IsEditMode)
+        {
+            <span style="background: #ef4444; color: white; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 11px;">✏️ ÉDITION</span>
+        }
+        <div style="display: flex;">
+            <span style="color: #1E3A8A;">Compta</span>
+            <span style="color: #3B82F6;">Square</span>
+        </div>
+    </div>
+</div>
+
+<div class="content-wrapper">
+    @Body
+</div>
+
+@if (ShowFooter)
+{
+    <div class="status-foo">
+        <div class="status-item">
+            <span class="status-value">@($"C{GetFileCode()}XX{SocieteCodeDisplay}")</span>
+        </div>
+        <div class="status-item" style="margin-left: auto; display: flex; align-items: center; gap: 12px;">
+            <span style="color: #64748B; font-size: 11px;">👤</span>
+            <span class="status-value" style="color: #3B82F6;">@CurrentUsername</span>
+            <button @onclick="Logout" style="background: #FEE2E2; color: #DC2626; border: none; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer;" title="Déconnexion">
+                🚪 Déconnexion
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    private string SocieteCodeDisplay => Session.CurrentSocieteCode ?? "----";
+    private string CurrentUsername => Session.CurrentUsername ?? "---";
+    private bool ShowFooter => !string.IsNullOrEmpty(Session.CurrentSocieteCode);
+    private bool IsMenuVisible = false;
+    private bool IsDashboard => Nav.Uri.EndsWith("/") || Nav.Uri.EndsWith("/home") || Nav.Uri.EndsWith("/dashboard") || Nav.Uri.ToLower().EndsWith("localhost:5279") || Nav.Uri.ToLower().EndsWith("localhost:5279/");
+
+    private void ToggleMenu() => IsMenuVisible = !IsMenuVisible;
+
+    private async Task Logout()
+    {
+        await Session.ClearSession();
+        Nav.NavigateTo("/login", forceLoad: true);
+    }
+
+    private DotNetObjectReference<MainLayout>? _dotNetRef;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Session.LoadSession();
+        Nav.LocationChanged += OnLocationChanged;
+        Texts.OnEditModeChanged += StateHasChanged;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("setupGlobalShortcuts", _dotNetRef);
+            await Texts.LoadTexts();
+        }
+    }
+
+    [JSInvokable]
+    public void ToggleEditMode()
+    {
+        Texts.ToggleEditMode();
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        Texts.OnEditModeChanged -= StateHasChanged;
+        _dotNetRef?.Dispose();
+    }
+
+    private string GetFileCode()
+    {
+        var uri = Nav.Uri.ToLower();
+        if (uri.EndsWith("/") || uri.EndsWith("/home")) return "101";
+        if (uri.Contains("plan-comptable")) return "102";
+        if (uri.Contains("journaux")) return "103";
+        if (uri.Contains("tiers")) return "104";
+        
+        if (uri.Contains("saisie")) return "201";
+        
+        if (uri.Contains("consultation")) return "301";
+        if (uri.Contains("grand-livre")) return "302";
+        if (uri.Contains("balance")) return "303";
+        if (uri.Contains("etats")) return "304";
+        
+        if (uri.Contains("cloture")) return "401";
+        
+        return "000";
+    }
+}

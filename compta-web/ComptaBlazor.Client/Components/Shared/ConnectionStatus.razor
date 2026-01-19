@@ -1,0 +1,142 @@
+@inject IJSRuntime JS
+@implements IDisposable
+
+<div class="connection-status @(IsOnline ? "online" : "offline")">
+    <span class="status-dot"></span>
+    <span class="status-text">@(IsOnline ? "En ligne" : "Hors ligne")</span>
+    @if (PendingCount > 0)
+    {
+        <span class="pending-badge" title="Actions en attente de synchronisation">@PendingCount</span>
+    }
+    @if (!IsOnline)
+    {
+        <span class="offline-hint">Les données seront synchronisées à la reconnexion</span>
+    }
+</div>
+
+<style>
+    .connection-status {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        z-index: 1001;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        transition: all 0.3s ease;
+    }
+    
+    .connection-status.online {
+        background: #D1FAE5;
+        color: #065F46;
+    }
+    
+    .connection-status.offline {
+        background: #FEE2E2;
+        color: #991B1B;
+        flex-direction: column;
+        padding: 12px 20px;
+    }
+    
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+    
+    .connection-status.online .status-dot {
+        background: #22C55E;
+        animation: pulse-green 2s infinite;
+    }
+    
+    .connection-status.offline .status-dot {
+        background: #EF4444;
+        animation: pulse-red 1s infinite;
+    }
+    
+    @@keyframes pulse-green {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    
+    @@keyframes pulse-red {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.7; transform: scale(1.2); }
+    }
+    
+    .pending-badge {
+        background: #F97316;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 10px;
+        font-weight: bold;
+    }
+    
+    .offline-hint {
+        font-size: 10px;
+        font-weight: normal;
+        opacity: 0.8;
+    }
+</style>
+
+@code {
+    private bool IsOnline = true;
+    private int PendingCount = 0;
+    private DotNetObjectReference<ConnectionStatus>? _dotNetRef;
+    private System.Threading.Timer? _checkTimer;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("offlineCache.setDotNetHelper", _dotNetRef);
+            
+            // Check initial status
+            IsOnline = !await JS.InvokeAsync<bool>("offlineCache.isOffline");
+            PendingCount = await JS.InvokeAsync<int>("offlineCache.getPendingCount");
+            StateHasChanged();
+            
+            // Timer pour vérifier périodiquement
+            _checkTimer = new System.Threading.Timer(async _ => 
+            {
+                try
+                {
+                    var pending = await JS.InvokeAsync<int>("offlineCache.getPendingCount");
+                    if (pending != PendingCount)
+                    {
+                        PendingCount = pending;
+                        await InvokeAsync(StateHasChanged);
+                    }
+                }
+                catch { }
+            }, null, 5000, 5000);
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnConnectionRestored()
+    {
+        IsOnline = true;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task OnConnectionLost()
+    {
+        IsOnline = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        _checkTimer?.Dispose();
+        _dotNetRef?.Dispose();
+    }
+}

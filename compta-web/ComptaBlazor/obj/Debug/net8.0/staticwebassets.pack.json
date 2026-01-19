@@ -1,0 +1,45 @@
+{
+  "Files": [
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor\\wwwroot\\app.css",
+      "PackagePath": "staticwebassets\\app.css"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor\\wwwroot\\bootstrap\\bootstrap.min.css",
+      "PackagePath": "staticwebassets\\bootstrap\\bootstrap.min.css"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor\\wwwroot\\bootstrap\\bootstrap.min.css.map",
+      "PackagePath": "staticwebassets\\bootstrap\\bootstrap.min.css.map"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor\\wwwroot\\favicon.png",
+      "PackagePath": "staticwebassets\\favicon.png"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor\\wwwroot\\js\\grid-nav.js",
+      "PackagePath": "staticwebassets\\js\\grid-nav.js"
+    },
+    {
+      "Id": "C:\\Users\\Mahery\\Documents\\compta-design\\compta-web\\ComptaBlazor\\wwwroot\\js\\offline-cache.js",
+      "PackagePath": "staticwebassets\\js\\offline-cache.js"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.ComptaBlazor.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.build.ComptaBlazor.props",
+      "PackagePath": "build\\ComptaBlazor.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildMultiTargeting.ComptaBlazor.props",
+      "PackagePath": "buildMultiTargeting\\ComptaBlazor.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildTransitive.ComptaBlazor.props",
+      "PackagePath": "buildTransitive\\ComptaBlazor.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

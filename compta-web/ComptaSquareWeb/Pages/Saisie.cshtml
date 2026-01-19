@@ -1,0 +1,230 @@
+@page
+@model SaisieModel
+@{
+    ViewData["Title"] = "Saisie d'écritures";
+}
+
+<style>
+    .quick-filters {
+        background: var(--surface);
+        padding: 10px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .filter-group {
+        background: #F1F5F9;
+        border-radius: 6px;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .filter-group label {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+    }
+
+    .filter-group select, .filter-group input {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        font-size: 11px;
+        padding: 4px 8px;
+        height: 28px;
+    }
+
+    .piece-box {
+        background: #DBEAFE;
+        border-radius: 6px;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .piece-box label {
+        color: var(--primary-deep);
+        font-size: 10px;
+        font-weight: 600;
+    }
+
+    .piece-box input {
+        border-color: #93C5FD;
+        width: 60px;
+    }
+
+    .footer-summary {
+        background: var(--topbar-bg);
+        color: var(--text-muted);
+        padding: 12px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-radius: 8px;
+        margin: 20px;
+        font-size: 12px;
+    }
+
+    .total-badge {
+        font-weight: 700;
+        font-size: 13px;
+    }
+
+    .message-banner {
+        margin: 20px 20px 0 20px;
+        padding: 10px 15px;
+        border-radius: 6px;
+        font-size: 13px;
+    }
+    .banner-success { background: #D1FAE5; color: #065F46; border: 1px solid #A7F3D0; }
+    .banner-error { background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; }
+</style>
+
+<div class="header-main">
+    <div class="title-section">
+        <a href="/" class="back-btn">←</a>
+        <div class="title-text">
+            <h1>Saisie au kilomètre</h1>
+            <p>Module de saisie rapide des écritures comptables</p>
+        </div>
+    </div>
+    <div class="header-actions">
+        <button class="btn-square">⚙️ Colonnes</button>
+        <button class="btn-square" style="margin-right: 10px;">📄 Modèles</button>
+        <form method="post" asp-page-handler="Save" style="display:inline">
+            @for (int i = 0; i < Model.Ecritures.Count; i++)
+            {
+                <input type="hidden" name="Ecritures[@i].Id" value="@Model.Ecritures[i].Id" />
+                <input type="hidden" name="Ecritures[@i].Date" value="@Model.Ecritures[i].Date" />
+                <input type="hidden" name="Ecritures[@i].Compte" value="@Model.Ecritures[i].Compte" />
+                <input type="hidden" name="Ecritures[@i].Tiers" value="@Model.Ecritures[i].Tiers" />
+                <input type="hidden" name="Ecritures[@i].Libelle" value="@Model.Ecritures[i].Libelle" />
+                <input type="hidden" name="Ecritures[@i].Debit" value="@Model.Ecritures[i].Debit" />
+                <input type="hidden" name="Ecritures[@i].Credit" value="@Model.Ecritures[i].Credit" />
+            }
+            <input type="hidden" name="JournalCode" value="@Model.JournalCode" />
+            <button type="submit" class="btn-square btn-primary-square">💾 ENREGISTRER (CTRL+S)</button>
+        </form>
+    </div>
+</div>
+
+<form method="post" id="mainForm">
+    <div class="quick-filters">
+        <div class="filter-group">
+            <label>Journal</label>
+            <select name="JournalCode" asp-for="JournalCode" onchange="this.form.submit()">
+                @foreach (var j in Model.Journaux)
+                {
+                    <option value="@j.Code" selected="@(j.Code == Model.JournalCode)">@j.Display</option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Période</label>
+            <select>
+                <option>01/2026</option>
+                <option>02/2026</option>
+                <option>03/2026</option>
+            </select>
+        </div>
+
+        <div class="piece-box">
+            <label>Pièce N°</label>
+            <input type="text" value="0042" />
+        </div>
+
+        <div style="flex-grow: 1"></div>
+
+        <button type="submit" asp-page-handler="AddRow" class="btn-square">➕ NOUVELLE LIGNE</button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="message-banner @(Model.IsError ? "banner-error" : "banner-success")">
+            @(Model.IsError ? "⚠️" : "✅") @Model.Message
+        </div>
+    }
+
+    <div class="grid-container">
+        <table class="square-grid">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">ID</th>
+                    <th style="width: 110px;">DATE</th>
+                    <th style="width: 140px;">COMPTE</th>
+                    <th style="width: 120px;">TIERS</th>
+                    <th>LIBELLÉ</th>
+                    <th style="width: 120px; text-align: right;">DÉBIT</th>
+                    <th style="width: 120px; text-align: right;">CRÉDIT</th>
+                    <th style="width: 40px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Ecritures.Count; i++)
+                {
+                    var e = Model.Ecritures[i];
+                    <tr>
+                        <td style="color: var(--text-muted); font-size: 11px;">
+                            <input type="hidden" name="Ecritures[@i].Id" value="@e.Id" />
+                            @(e.Id > 0 ? e.Id.ToString() : "NEW")
+                        </td>
+                        <td><input type="text" name="Ecritures[@i].Date" value="@e.Date" class="cell-edit" /></td>
+                        <td>
+                            <select name="Ecritures[@i].Compte" class="cell-edit">
+                                <option value="">-</option>
+                                @foreach (var c in Model.Comptes)
+                                {
+                                    <option value="@c.Code" selected="@(c.Code == e.Compte)">@c.Display</option>
+                                }
+                            </select>
+                        </td>
+                        <td>
+                            <select name="Ecritures[@i].Tiers" class="cell-edit">
+                                <option value="">-</option>
+                                @foreach (var t in Model.Tiers)
+                                {
+                                    <option value="@t.Code" selected="@(t.Code == e.Tiers)">@t.Display</option>
+                                }
+                            </select>
+                        </td>
+                        <td><input type="text" name="Ecritures[@i].Libelle" value="@e.Libelle" class="cell-edit" /></td>
+                        <td><input type="number" step="0.01" name="Ecritures[@i].Debit" value="@e.Debit" class="cell-edit" style="text-align: right; color: var(--success); font-weight: bold;" /></td>
+                        <td><input type="number" step="0.01" name="Ecritures[@i].Credit" value="@e.Credit" class="cell-edit" style="text-align: right; color: var(--danger); font-weight: bold;" /></td>
+                        <td style="text-align: center;">
+                            @if (e.Id > 0) {
+                                <button type="submit" asp-page-handler="Delete" asp-route-id="@e.Id" class="btn-delete" style="color: var(--text-muted); font-size: 14px;">🗑️</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="footer-summary">
+        <span>LIGNES: <strong>@Model.Ecritures.Count</strong></span>
+        <span>DÉBIT: <span class="total-badge" style="color: var(--success)">@Model.TotalDebit.ToString("N2") €</span></span>
+        <span>CRÉDIT: <span class="total-badge" style="color: var(--danger)">@Model.TotalCredit.ToString("N2") €</span></span>
+        <span class="@(Model.IsBalanced ? "badge-balanced" : "badge-unbalanced")">
+            @(Model.IsBalanced ? "✓ ÉQUILIBRÉ" : "✗ DÉSÉQUILIBRÉ")
+        </span>
+    </div>
+</form>
+
+<script>
+    // Shortcut Ctrl+S for saving
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 's') {
+            e.preventDefault();
+            const saveBtn = document.querySelector('button[asp-page-handler="Save"]');
+            if (saveBtn) saveBtn.click();
+        }
+    });
+</script>

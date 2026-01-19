@@ -1,0 +1,91 @@
+@using ComptaBlazor.Client.Services
+@inject TextService Texts
+
+@if (IsEditing)
+{
+    <input type="text" @bind="CurrentValue" @bind:event="oninput" 
+           @onblur="StopEditing" 
+           @onkeydown="HandleKeyDown"
+           @ref="InputRef"
+           style="border: 2px solid #3B82F6; padding: 2px 4px; border-radius: 4px; min-width: 50px;" />
+}
+else
+{
+    <span @ondblclick="StartEditing" style="@(Texts.IsEditMode ? "cursor: pointer; border: 1px dashed #94A3B8; padding: 0 2px;" : "")">
+        @(string.IsNullOrEmpty(CurrentValue) ? Default : CurrentValue)
+    </span>
+}
+
+@code {
+    [Parameter] public string Key { get; set; } = "";
+    [Parameter] public string Default { get; set; } = "";
+
+    private string CurrentValue = "";
+    private bool IsEditing = false;
+    private ElementReference InputRef;
+
+    protected override void OnInitialized()
+    {
+        UpdateCurrentValue();
+        Texts.OnEditModeChanged += StateHasChanged;
+        Texts.OnTextsChanged += UpdateCurrentValue;
+    }
+
+    private void UpdateCurrentValue()
+    {
+        CurrentValue = Texts.GetText(Key, Default);
+        StateHasChanged();
+    }
+
+    private void StartEditing()
+    {
+        if (Texts.IsEditMode)
+        {
+            IsEditing = true;
+        }
+    }
+
+    private async Task StopEditing()
+    {
+        IsEditing = false;
+        
+        // Prevent empty strings
+        if (string.IsNullOrWhiteSpace(CurrentValue))
+        {
+            CurrentValue = Default;
+        }
+
+        if (CurrentValue != Default && CurrentValue != Texts.GetText(Key, Default))
+        {
+            await Texts.UpdateText(Key, CurrentValue);
+        }
+        else if (CurrentValue == Default) 
+        {
+             // Optional: If value is default, we can just save it or ignore.
+             // If we want to 'reset' in DB, passing empty string or null might be better logic in Service.
+             // For now, just ensuring UI shows Default is good.
+        }
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await StopEditing();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (IsEditing && firstRender) 
+        {
+            await InputRef.FocusAsync();
+        }
+    }
+
+    public void Dispose()
+    {
+        Texts.OnEditModeChanged -= StateHasChanged;
+        Texts.OnTextsChanged -= UpdateCurrentValue;
+    }
+}

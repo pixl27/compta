@@ -1,0 +1,213 @@
+@page "/parametres-societe"
+@using ComptaBlazor.Shared
+@using ComptaBlazor.Client.Services
+@inject IDatabaseService Db
+@inject SessionService Session
+
+<style>
+    .settings-container { max-width: 900px; margin: 0 auto; }
+    .card { background: white; border-radius: 12px; padding: 25px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .card-title { font-size: 16px; font-weight: 700; color: #1E3A8A; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; font-size: 11px; font-weight: 600; color: #64748B; margin-bottom: 5px; text-transform: uppercase; }
+    .form-group input { width: 100%; padding: 10px 12px; border: 1px solid #E2E8F0; border-radius: 6px; font-size: 14px; }
+    .form-group input:focus { outline: none; border-color: #3B82F6; }
+    .form-group input[readonly] { background: #F1F5F9; color: #64748B; cursor: not-allowed; }
+    
+    .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; transition: all 0.2s; }
+    .btn-primary { background: #3B82F6; color: white; }
+    .btn-primary:hover { background: #2563EB; }
+    .btn-danger { background: #EF4444; color: white; }
+    .btn-danger:hover { background: #DC2626; }
+    .btn-success { background: #22C55E; color: white; }
+    .btn-success:hover { background: #16A34A; }
+    
+    .user-table { width: 100%; border-collapse: collapse; }
+    .user-table th { background: #F1F5F9; color: #1E3A8A; font-size: 11px; font-weight: 600; text-transform: uppercase; padding: 12px 10px; text-align: left; }
+    .user-table td { padding: 10px; border-bottom: 1px solid #E2E8F0; }
+    .user-table tr:hover { background: #F8FAFC; }
+    
+    .add-user-form { display: flex; gap: 10px; align-items: flex-end; }
+    .add-user-form .form-group { margin-bottom: 0; flex: 1; }
+    
+    .message { padding: 12px 16px; border-radius: 6px; margin-bottom: 15px; font-size: 13px; }
+    .msg-success { background: #D1FAE5; color: #065F46; }
+    .msg-error { background: #FEE2E2; color: #991B1B; }
+</style>
+
+<div class="settings-container">
+    <h2 style="font-size: 20px; font-weight: 700; color: #0F172A; margin-bottom: 25px; display: flex; align-items: center; gap: 12px;">
+        ⚙️ Paramètres de la Société
+    </h2>
+
+    @if (!string.IsNullOrEmpty(Message))
+    {
+        <div class="message @(IsError ? "msg-error" : "msg-success")">@Message</div>
+    }
+
+    <!-- Company Info Card -->
+    <div class="card">
+        <div class="card-title">🏢 Informations Société</div>
+        @if (CurrentSociete != null)
+        {
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 20px;">
+                <div class="form-group">
+                    <label>Code Société</label>
+                    <input type="text" value="@CurrentSociete.Code" readonly />
+                </div>
+                <div class="form-group">
+                    <label>Nom de la Société</label>
+                    <input type="text" @bind="CurrentSociete.Nom" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Mot de passe (optionnel)</label>
+                <input type="password" @bind="CurrentSociete.Password" placeholder="Laisser vide pour désactiver" />
+            </div>
+            <button class="btn btn-primary" @onclick="SaveCompanyInfo">💾 Enregistrer les modifications</button>
+        }
+        else
+        {
+            <p style="color: #64748B;">Chargement...</p>
+        }
+    </div>
+
+    <!-- Users Card -->
+    <div class="card">
+        <div class="card-title">👥 Utilisateurs liés à cette société</div>
+        
+        <div class="add-user-form" style="margin-bottom: 20px;">
+            <div class="form-group">
+                <label>Ajouter un utilisateur</label>
+                <input type="text" @bind="NewUsername" placeholder="Nom d'utilisateur..." />
+            </div>
+            <button class="btn btn-success" @onclick="AddUser">➕ Ajouter</button>
+        </div>
+
+        @if (Users.Count > 0)
+        {
+            <table class="user-table">
+                <thead>
+                    <tr>
+                        <th>Utilisateur</th>
+                        <th>Lié depuis</th>
+                        <th style="width: 100px; text-align: center;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Users)
+                    {
+                        <tr>
+                            <td><strong style="color: #1E3A8A;">@user.Username</strong></td>
+                            <td style="color: #64748B; font-size: 12px;">@user.LinkedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td style="text-align: center;">
+                                @if (user.Username != Session.CurrentUsername)
+                                {
+                                    <button class="btn btn-danger" style="padding: 5px 10px; font-size: 11px;" @onclick="() => RemoveUser(user.Username)">🗑️</button>
+                                }
+                                else
+                                {
+                                    <span style="color: #94A3B8; font-size: 11px;">Vous</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p style="color: #64748B; font-style: italic;">Aucun utilisateur lié à cette société.</p>
+        }
+    </div>
+</div>
+
+@code {
+    private SocieteDto? CurrentSociete;
+    private List<SocieteUserDto> Users = new();
+    private string NewUsername = "";
+    private string? Message;
+    private bool IsError;
+
+    private string SocieteCode => Session.CurrentSocieteCode ?? "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Session.LoadSession();
+        if (string.IsNullOrEmpty(SocieteCode)) return;
+
+        CurrentSociete = await Db.GetSociete(SocieteCode);
+        await LoadUsers();
+    }
+
+    private async Task LoadUsers()
+    {
+        Users = await Db.GetUsersForSociete(SocieteCode);
+    }
+
+    private async Task SaveCompanyInfo()
+    {
+        if (CurrentSociete == null) return;
+
+        try
+        {
+            await Db.UpdateSociete(CurrentSociete);
+            Message = "Modifications enregistrées avec succès !";
+            IsError = false;
+        }
+        catch (Exception ex)
+        {
+            Message = $"Erreur: {ex.Message}";
+            IsError = true;
+        }
+    }
+
+    private async Task AddUser()
+    {
+        if (string.IsNullOrWhiteSpace(NewUsername))
+        {
+            Message = "Veuillez saisir un nom d'utilisateur.";
+            IsError = true;
+            return;
+        }
+
+        try
+        {
+            // Create user if not exists
+            var existingUser = await Db.GetUtilisateur(NewUsername);
+            if (existingUser == null)
+            {
+                await Db.CreateUtilisateur(NewUsername);
+            }
+
+            // Grant access
+            await Db.GrantUserAccessToSociete(NewUsername, SocieteCode);
+            
+            Message = $"Utilisateur '{NewUsername}' ajouté avec succès !";
+            IsError = false;
+            NewUsername = "";
+            await LoadUsers();
+        }
+        catch (Exception ex)
+        {
+            Message = $"Erreur: {ex.Message}";
+            IsError = true;
+        }
+    }
+
+    private async Task RemoveUser(string username)
+    {
+        try
+        {
+            await Db.RevokeUserAccessToSociete(username, SocieteCode);
+            Message = $"Accès de '{username}' révoqué.";
+            IsError = false;
+            await LoadUsers();
+        }
+        catch (Exception ex)
+        {
+            Message = $"Erreur: {ex.Message}";
+            IsError = true;
+        }
+    }
+}

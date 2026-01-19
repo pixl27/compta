@@ -1,0 +1,469 @@
+@page "/login"
+@layout LoginLayout
+@inject NavigationManager Nav
+@inject IDatabaseService Db
+@using ComptaBlazor.Client.Services
+@inject SessionService Session
+
+<style>
+    .login-card {
+        background: white;
+        width: 480px;
+        padding: 40px;
+        border-radius: 16px;
+        box-shadow: 0 15px 60px rgba(30, 58, 138, 0.15);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .logo-section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 28px;
+    }
+
+    .logo-box {
+        width: 70px;
+        height: 70px;
+        background: #1E3A8A;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 28px;
+        font-weight: 700;
+        margin-bottom: 16px;
+        box-shadow: 0 5px 20px rgba(30, 58, 138, 0.3);
+    }
+
+    .app-title {
+        font-size: 26px;
+        font-weight: 700;
+        color: #1E3A8A;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .app-subtitle {
+        font-size: 13px;
+        color: #64748B;
+        margin-top: 6px;
+    }
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .field-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: #64748B;
+        margin-bottom: 8px;
+        display: block;
+        text-transform: uppercase;
+    }
+
+    .input-container {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
+        padding: 4px 12px;
+        display: flex;
+        align-items: center;
+    }
+    
+    .input-container:focus-within {
+        border-color: #3B82F6;
+        background: white;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .input-field, .select-field {
+        width: 100%;
+        background: transparent;
+        border: none;
+        padding: 10px 0;
+        font-size: 14px;
+        color: #334155;
+        font-family: inherit;
+    }
+    .input-field:focus, .select-field:focus { outline: none; }
+
+    .select-field {
+        cursor: pointer;
+    }
+
+    .btn-login {
+        background: #1E3A8A;
+        color: white;
+        border: none;
+        width: 100%;
+        padding: 14px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s, transform 0.1s;
+        box-shadow: 0 4px 15px rgba(30, 58, 138, 0.4);
+        margin-top: 8px;
+    }
+    .btn-login:hover { background: #1E40AF; transform: translateY(-1px); }
+    .btn-login:active { transform: translateY(0); }
+    .btn-login:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-create {
+        background: #F1F5F9;
+        color: #3B82F6;
+        border: 1px dashed #3B82F6;
+        width: 100%;
+        padding: 10px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 12px;
+    }
+    .btn-create:hover { background: #DBEAFE; }
+
+    .error-message {
+        background: #FEE2E2;
+        color: #DC2626;
+        padding: 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        margin-bottom: 16px;
+    }
+
+    .version-text {
+        position: absolute;
+        bottom: 20px;
+        color: #94A3B8;
+        font-size: 11px;
+    }
+
+    /* Modal styles */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+
+    .modal-content {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        width: 400px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+
+    .modal-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #1E3A8A;
+        margin-bottom: 20px;
+        text-align: center;
+    }
+
+    .modal-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .btn-cancel {
+        flex: 1;
+        background: #F1F5F9;
+        color: #64748B;
+        border: none;
+        padding: 12px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .btn-confirm {
+        flex: 1;
+        background: #1E3A8A;
+        color: white;
+        border: none;
+        padding: 12px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-confirm:disabled { opacity: 0.5; }
+</style>
+
+<div class="login-card">
+    <div class="logo-section">
+        <div class="logo-box">CS</div>
+        <div class="app-title">ComptaSquare</div>
+        <div class="app-subtitle">Comptabilité Moderne & Efficace</div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <div class="error-message">@ErrorMessage</div>
+    }
+
+    <!-- Société -->
+    <div class="form-group">
+        <label class="field-label">Société</label>
+        <div class="input-container">
+            <select class="select-field" @bind="SelectedSocieteCode">
+                <option value="">-- Sélectionnez une société --</option>
+                @foreach (var s in Societes)
+                {
+                    <option value="@s.Code">@s.Code - @s.Nom @(string.IsNullOrEmpty(s.Password) ? "" : "🔒")</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <!-- Utilisateur -->
+    <div class="form-group">
+        <label class="field-label">Utilisateur</label>
+        <div class="input-container">
+            <input type="text" class="input-field" @bind="Username" @bind:event="oninput" @onkeydown="HandleKeyDown" placeholder="Votre nom d'utilisateur" />
+        </div>
+    </div>
+
+    <!-- Mot de passe (si société protégée) -->
+    @if (SelectedSociete != null && !string.IsNullOrEmpty(SelectedSociete.Password))
+    {
+        <div class="form-group">
+            <label class="field-label">Mot de passe société</label>
+            <div class="input-container">
+                <input type="password" class="input-field" @bind="Password" @bind:event="oninput" @onkeydown="HandleKeyDown" placeholder="Mot de passe de la société" />
+            </div>
+        </div>
+    }
+
+    <button class="btn-login" @onclick="DoLogin" disabled="@(!CanLogin)">
+        SE CONNECTER
+    </button>
+
+    <button class="btn-create" @onclick="() => ShowCreateModal = true">
+        ➕ CRÉER UNE NOUVELLE SOCIÉTÉ
+    </button>
+</div>
+
+<div class="version-text">ComptaSquare v1.0</div>
+
+@* Modal de création de société *@
+@if (ShowCreateModal)
+{
+    <div class="modal-overlay" @onclick="CloseModal">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <div class="modal-title">Nouvelle Société</div>
+
+            <div class="form-group">
+                <label class="field-label">Nom de la société</label>
+                <div class="input-container">
+                    <input type="text" class="input-field" @bind="NewNom" @bind:event="oninput" @bind:after="GenerateCode" placeholder="Ex: Mon Entreprise SARL" />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="field-label">Code (4 lettres)</label>
+                <div class="input-container">
+                    <input type="text" class="input-field" @bind="NewCode" @bind:event="oninput" maxlength="4" placeholder="XXXX" style="text-transform: uppercase;" />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="field-label">Nom d'utilisateur (admin)</label>
+                <div class="input-container">
+                    <input type="text" class="input-field" @bind="NewUsername" @bind:event="oninput" placeholder="Ex: Admin" />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="field-label">Mot de passe société (optionnel)</label>
+                <div class="input-container">
+                    <input type="password" class="input-field" @bind="NewPassword" placeholder="Laisser vide si pas de protection" />
+                </div>
+            </div>
+
+            <div class="form-group" style="display: flex; align-items: center; gap: 10px;">
+                <input type="checkbox" id="importDefaultData" @bind="ImportDefaultData" style="width: auto; height: 16px; margin: 0;" />
+                <label for="importDefaultData" style="font-size: 13px; color: #334155; cursor: pointer;">Importer les données par défaut (Plan comptable, Journaux)</label>
+            </div>
+
+            <div class="modal-buttons">
+                <button class="btn-cancel" @onclick="CloseModal">Annuler</button>
+                <button class="btn-confirm" @onclick="CreateSociete" disabled="@(!CanCreate)">Créer</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<SocieteDto> Societes = new();
+    private string SelectedSocieteCode = "";
+    private string Username = "";
+    private string Password = "";
+    private string? ErrorMessage;
+
+    // Modal state
+    private bool ShowCreateModal = false;
+    private string NewNom = "";
+    private string NewCode = "";
+    private string NewUsername = "";
+    private string NewPassword = "";
+    private bool ImportDefaultData = true;
+
+    private SocieteDto? SelectedSociete => Societes.FirstOrDefault(s => s.Code == SelectedSocieteCode);
+
+    private bool CanLogin => !string.IsNullOrWhiteSpace(Username) && !string.IsNullOrWhiteSpace(SelectedSocieteCode);
+    private bool CanCreate => !string.IsNullOrWhiteSpace(NewNom) && !string.IsNullOrWhiteSpace(NewCode) && NewCode.Length == 4 && !string.IsNullOrWhiteSpace(NewUsername);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSocietes();
+    }
+
+    private async Task LoadSocietes()
+    {
+        Societes = await Db.GetSocietes();
+    }
+
+    private async Task DoLogin()
+    {
+        ErrorMessage = null;
+
+        if (string.IsNullOrWhiteSpace(Username))
+        {
+            ErrorMessage = "Veuillez entrer un nom d'utilisateur.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(SelectedSocieteCode))
+        {
+            ErrorMessage = "Veuillez sélectionner une société.";
+            return;
+        }
+
+        // Valider le mot de passe si nécessaire
+        if (SelectedSociete != null && !string.IsNullOrEmpty(SelectedSociete.Password))
+        {
+            var isValid = await Db.ValidateSocietePassword(SelectedSocieteCode, Password);
+            if (!isValid)
+            {
+                ErrorMessage = "Mot de passe incorrect.";
+                return;
+            }
+        }
+
+        // Créer l'utilisateur s'il n'existe pas
+        var user = await Db.GetUtilisateur(Username);
+        if (user == null)
+        {
+            await Db.CreateUtilisateur(Username);
+        }
+
+        // Donner accès à la société
+        await Db.GrantUserAccessToSociete(Username, SelectedSocieteCode);
+
+        // Sauvegarder en session
+        await Session.SetUsername(Username);
+        await Session.SetSocieteCode(SelectedSocieteCode);
+
+        // Rediriger vers le dashboard
+        Nav.NavigateTo("/dashboard");
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && CanLogin)
+        {
+            await DoLogin();
+        }
+    }
+
+    private async Task CreateSociete()
+    {
+        try 
+        {
+            ErrorMessage = null;
+            NewCode = NewCode.Trim().ToUpper();
+            NewUsername = NewUsername.Trim();
+
+            if (!CanCreate) return;
+
+            // Vérifier si le code existe
+            var existing = await Db.GetSociete(NewCode);
+            if (existing != null)
+            {
+                ErrorMessage = "Ce code de société existe déjà.";
+                return;
+            }
+
+            // Créer l'utilisateur s'il n'existe pas
+            var user = await Db.GetUtilisateur(NewUsername);
+            if (user == null)
+            {
+                await Db.CreateUtilisateur(NewUsername);
+            }
+
+            var newSociete = new SocieteDto
+            {
+                Code = NewCode,
+                Nom = NewNom,
+                Password = string.IsNullOrWhiteSpace(NewPassword) ? null : NewPassword,
+                CreatedAt = DateTime.Now,
+                CreatedBy = NewUsername
+            };
+
+            await Db.CreateSociete(newSociete);
+
+            // Seeder les données par défaut pour la nouvelle société si demandé
+            if (ImportDefaultData)
+            {
+                await Db.SeedCompanyData(NewCode);
+            }
+
+            // Donner accès à l'utilisateur
+            await Db.GrantUserAccessToSociete(NewUsername, NewCode);
+
+            // Recharger la liste
+            await LoadSocietes();
+
+            // Sélectionner la nouvelle société et pré-remplir le username
+            SelectedSocieteCode = NewCode;
+            Username = NewUsername;
+
+            // Fermer le modal
+            CloseModal();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Erreur lors de la création : {ex.Message}";
+            Console.WriteLine(ex);
+        }
+    }
+
+    private void GenerateCode()
+    {
+        if (string.IsNullOrWhiteSpace(NewNom)) return;
+        var letters = new string(NewNom.Where(char.IsLetter).Take(4).ToArray());
+        NewCode = letters.ToUpper().PadRight(4, 'X');
+    }
+
+    private void CloseModal()
+    {
+        ShowCreateModal = false;
+        NewNom = "";
+        NewCode = "";
+        NewUsername = "";
+        NewPassword = "";
+    }
+}

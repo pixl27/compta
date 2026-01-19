@@ -1,0 +1,217 @@
+@page "/tiers"
+@using ComptaBlazor.Shared
+@using ComptaBlazor.Client.Services
+@inject IDatabaseService Db
+@inject SessionService Session
+
+<style>
+    .split { display: grid; grid-template-columns: 1fr 350px; gap: 20px; }
+    
+    .table-container { max-height: calc(100vh - 200px); overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+    th { background: #F1F5F9; color: #1E3A8A; font-size: 11px; font-weight: 600; text-transform: uppercase; padding: 12px 10px; text-align: left; position: sticky; top: 0; }
+    td { padding: 10px; border-bottom: 1px solid #E2E8F0; cursor: pointer; }
+    tr:hover { background: #F8FAFC; }
+    tr.selected { background: #DBEAFE; }
+
+    .form-panel { background: white; padding: 25px; border-radius: 12px; border: 1px solid #E2E8F0; }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-size: 11px; font-weight: 700; color: #64748B; margin-bottom: 6px; text-transform: uppercase; }
+    .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; font-size: 13px; }
+    .form-group input:focus { outline: none; border-color: #3B82F6; }
+
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+    .btn-primary { background: #3B82F6; color: white; }
+    .btn-secondary { background: #F1F5F9; color: #64748B; }
+    .btn-delete { background: none; border: none; color: #94A3B8; cursor: pointer; }
+    
+    .search-box { padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; width: 300px; margin-bottom: 15px; }
+    .badge-client { background: #DBEAFE; color: #1E40AF; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .badge-fourn { background: #FEF3C7; color: #92400E; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+</style>
+
+<h2 style="font-size: 18px; font-weight: 700; color: #0F172A; margin-bottom: 20px;">👥 Gestion des Tiers</h2>
+
+<div class="split">
+    <div>
+        <input type="text" class="search-box" placeholder="🔍 Rechercher un tiers..." @bind="SearchTerm" @bind:event="oninput" />
+        
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 100px;">CODE</th>
+                        <th>NOM</th>
+                        <th style="width: 100px;">TYPE</th>
+                        <th style="width: 50px;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in FilteredTiers)
+                    {
+                        <tr class="@(Selected?.Code == t.Code ? "selected" : "")" @onclick="() => Select(t)">
+                            <td><strong style="color: #1E3A8A; font-family: Consolas;">@t.Code</strong></td>
+                            <td>@t.Nom</td>
+                            <td>
+                                <span class="@(t.Type == "C" ? "badge-client" : "badge-fourn")">
+                                    @(t.Type == "C" ? "Client" : "Fournisseur")
+                                </span>
+                            </td>
+                            <td><button class="btn-delete" @onclick:stopPropagation @onclick="() => Delete(t)">🗑️</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="form-panel">
+        <h3 style="font-size: 13px; font-weight: 700; color: #1E3A8A; margin-bottom: 20px;">@(Selected == null ? "➕ NOUVEAU TIERS" : "✏️ MODIFIER")</h3>
+
+        @if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <div style="background-color: #FEE2E2; color: #DC2626; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-size: 12px; font-weight: 600;">
+                @ErrorMessage
+            </div>
+        }
+
+        <div class="form-group">
+            <label>Code Tiers (ex: C001, F001)</label>
+            <input type="text" @bind="EditCode" maxlength="10" placeholder="ex: C001" />
+        </div>
+        <div class="form-group">
+            <label>Nom / Raison Sociale</label>
+            <input type="text" @bind="EditNom" placeholder="ex: Client ABC" />
+        </div>
+        <div class="form-group">
+            <label>Type</label>
+            <select @bind="EditType">
+                <option value="C">Client</option>
+                <option value="F">Fournisseur</option>
+            </select>
+        </div>
+
+        <button class="btn btn-primary" @onclick="Save">💾 ENREGISTRER</button>
+        <button class="btn btn-secondary" @onclick="Clear">➕ NOUVEAU</button>
+    </div>
+</div>
+
+@if (ShowDeleteConfirm)
+{
+    <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
+        <div style="background: white; padding: 25px; border-radius: 12px; max-width: 400px; text-align: center;">
+            <div style="font-size: 36px; margin-bottom: 15px;">⚠️</div>
+            <h3 style="margin-bottom: 10px; color: #0F172A;">Confirmer la suppression</h3>
+            <p style="color: #64748B; margin-bottom: 20px;">Voulez-vous vraiment supprimer le tiers <strong>@DeleteTarget?.Code</strong> ?</p>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn btn-secondary" style="width: auto;" @onclick="CancelDelete">Annuler</button>
+                <button class="btn" style="width: auto; background: #EF4444; color: white;" @onclick="ConfirmDelete">🗑️ Supprimer</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<TiersDto> TiersList = new();
+    private TiersDto? Selected;
+    private string SearchTerm = "";
+
+    private string EditCode = "";
+    private string OriginalCode = ""; // Track original code for edit detection
+    private string EditNom = "";
+    private string EditType = "C";
+
+    private string ErrorMessage = "";
+
+    private bool ShowDeleteConfirm = false;
+    private TiersDto? DeleteTarget;
+
+    private IEnumerable<TiersDto> FilteredTiers => string.IsNullOrWhiteSpace(SearchTerm) 
+        ? TiersList 
+        : TiersList.Where(t => t.Code.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) 
+                           || t.Nom.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Session.LoadSession();
+        await Load();
+    }
+
+    private string SocieteCode => Session.CurrentSocieteCode ?? "";
+
+    private async Task Load() => TiersList = await Db.GetTiers(SocieteCode);
+
+    private void Select(TiersDto t)
+    {
+        Selected = t;
+        EditCode = t.Code;
+        OriginalCode = t.Code; // Store original code for comparison
+        EditNom = t.Nom;
+        EditType = t.Type;
+        ErrorMessage = "";
+    }
+
+    private void Clear()
+    {
+        Selected = null;
+        EditCode = "";
+        OriginalCode = "";
+        EditNom = "";
+        EditType = "C";
+        ErrorMessage = "";
+    }
+
+    private async Task Save()
+    {
+        ErrorMessage = "";
+        EditCode = EditCode?.Trim() ?? "";
+
+        if (string.IsNullOrWhiteSpace(EditCode) || string.IsNullOrWhiteSpace(EditNom)) 
+        {
+            ErrorMessage = "Veuillez remplir le code et le nom.";
+            return;
+        }
+
+        // Check for duplicate code
+        bool isCodeChanged = Selected != null && EditCode != OriginalCode;
+        if ((Selected == null || isCodeChanged) && TiersList.Any(t => t.Code == EditCode))
+        {
+            ErrorMessage = "⚠️ Ce code de tiers existe déjà.";
+            return;
+        }
+
+        // If editing and code changed, delete the old tiers first
+        if (isCodeChanged)
+        {
+            await Db.DeleteTiers(SocieteCode, OriginalCode);
+        }
+
+        await Db.SaveTiers(SocieteCode, new TiersDto { Code = EditCode, Nom = EditNom, Type = EditType });
+        await Load();
+        Clear();
+    }
+
+    private void Delete(TiersDto t)
+    {
+        DeleteTarget = t;
+        ShowDeleteConfirm = true;
+    }
+
+    private void CancelDelete()
+    {
+        ShowDeleteConfirm = false;
+        DeleteTarget = null;
+    }
+
+    private async Task ConfirmDelete()
+    {
+        if (DeleteTarget != null)
+        {
+            await Db.DeleteTiers(SocieteCode, DeleteTarget.Code);
+            await Load();
+            if (Selected?.Code == DeleteTarget.Code) Clear();
+        }
+        ShowDeleteConfirm = false;
+        DeleteTarget = null;
+    }
+}
